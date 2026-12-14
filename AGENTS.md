@@ -14,7 +14,7 @@ max_agents: 2
 | Path | Owner |
 |---|---|
 | `SPEC.md`, `AGENTS.md`, `docs/`, `design/`, `eval/gold.yaml`, `data/`, `models.yaml` | orchestrator (main OMP session) |
-| `server/`, `eval/*.py`, `eval/runs/`, `tests/` | AGY-BE |
+| `server/`, `tests/`, `eval/*.py`, `eval/variants.yaml`, `eval/runs/`, `eval/results.json`, `pyproject.toml`, `uv.lock` | AGY-BE |
 | `web/` | AGY-FE |
 
 A contract change is requested from the orchestrator, never edited in place.
@@ -24,7 +24,7 @@ A contract change is requested from the orchestrator, never edited in place.
 - Knowledge is not in prompts. Rules come from `data/rules.yaml` at runtime. Models are named only in `models.yaml`.
 - K19: full phone numbers never appear in logs. Mask to `0812****0109`.
 - K18: the agent never sends a message to a customer. No send function exists.
-- Rule changes are proposals. Nothing writes `data/rules.yaml` except the approve endpoint.
+- Rule changes are proposals. `data/rules.yaml` (seed) is never edited at runtime; only the approve endpoint appends to `data/state/rules.overlay.yaml`.
 - No em-dashes in copy or docs.
 
 ## Commits
