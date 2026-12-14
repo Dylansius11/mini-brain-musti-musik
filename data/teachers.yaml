@@ -1,0 +1,15 @@
+# Canonical teachers and every spelling seen in data/raw/students.csv.
+# Aliases are matched after lowercasing, stripping "kak", dots and extra spaces.
+teachers:
+  - id: T-RINA
+    name: Rina Susanti
+    display: Kak Rina
+    aliases: [rina, kak rina, rina s, "rina s.", rina susanti]
+  - id: T-YOSUA
+    name: Yosua
+    display: Kak Yosua
+    aliases: [yosua, kak yosua]
+  - id: T-MEGA
+    name: Mega
+    display: Kak Mega
+    aliases: [mega, kak mega]

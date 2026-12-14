@@ -1,0 +1,175 @@
+# Company rules, K01-K20. Seed copy of the 20 rules given in the brief (verbatim text).
+# This file is the single source of truth the system reads at runtime.
+# Never edit it by hand to apply a change: changes arrive as approved proposals and
+# are appended to `versions` (see SPEC.md section 6). The seed has exactly one version per rule.
+#
+# Version fields:
+#   effective_from  date the version starts to apply (as_of lookups use it)
+#   status          active | on_hold | retired   (superseded is derived from `supersedes`)
+#   text            rule text for that version
+# Rule-level fields:
+#   source          document name; date = document date
+#   domain          used for the authority check on proposals
+#   supersedes      rule ids this rule explicitly replaces (stated in this rule's own text)
+rules:
+  - id: K01
+    source: SOP Admin
+    date: 2026-12-05
+    domain: admin
+    versions:
+      - effective_from: 2026-12-05
+        status: active
+        text: "Urutan kerja admin selalu: data murid dulu, lalu pembayaran, lalu event Google Calendar. Event yang dibuat sebelum datanya ada dilewati sistem tanpa peringatan."
+  - id: K02
+    source: SOP Admin
+    date: 2026-12-05
+    domain: admin
+    versions:
+      - effective_from: 2026-12-05
+        status: active
+        text: "Nama murid minimal 2 kata, di data maupun di judul event. Kalau calon murid hanya punya 1 nama, tambahkan nama orang tuanya di belakang."
+  - id: K03
+    source: SOP Admin
+    date: 2026-12-05
+    domain: admin
+    versions:
+      - effective_from: 2026-12-05
+        status: active
+        text: "Google Calendar adalah satu-satunya tempat mengubah jadwal. Mengubah jadwal di dashboard tidak mengubah sesi."
+  - id: K04
+    source: SOP Admin
+    date: 2026-12-05
+    domain: admin
+    versions:
+      - effective_from: 2026-12-05
+        status: active
+        text: "Pembayaran baru diinput setelah bukti transfer dicek."
+  - id: K05
+    source: Catatan rapat Sales
+    date: 2026-10-20
+    domain: trial
+    versions:
+      - effective_from: 2026-10-20
+        status: active
+        text: "Sebelum trial, admin melakukan one on one 5 menit dengan calon murid untuk cek kebutuhannya."
+  - id: K06
+    source: SOP Trial
+    date: 2026-11-29
+    domain: trial
+    supersedes: [K05]
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Free trial berlangsung 20 menit. Jangan tawarkan diskon atau paket di luar daftar harga. One on one 5 menit dengan admin sebelum trial tidak dipakai lagi."
+  - id: K07
+    source: SOP Trial
+    date: 2026-11-29
+    domain: trial
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Payment trial berbayar diinput paling lambat H-1. Tanpa payment, sesi tidak terbentuk, sehingga murid tidak dapat reminder dan link kelas."
+  - id: K08
+    source: SOP Trial
+    date: 2026-11-29
+    domain: trial
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Filter budget per bulan: 800 rb ke atas langsung ditawari free trial. 600 sampai 799 rb boleh trial asal sudah mengisi kuis grading dan mengirim video main piano. Di bawah 600 rb diarahkan ke produk lain."
+  - id: K09
+    source: Catatan rapat Marketing
+    date: 2026-12-02
+    domain: trial
+    versions:
+      - effective_from: 2026-12-02
+        status: active
+        text: "Free trial hanya untuk calon murid dengan budget 800 rb ke atas, supaya jadwal guru tidak penuh oleh trial."
+  - id: K10
+    source: SOP Trial
+    date: 2026-11-29
+    domain: trial
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Sebelum trial, admin memberi guru info calon murid: grade dari kuis grading, tujuan belajar, pengalaman les, dan lagu atau genre yang diminati. Guru tidak masuk trial tanpa info ini."
+  - id: K11
+    source: SOP Trial
+    date: 2026-11-29
+    domain: trial
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Link kuis grading dikirim dari data murid, bukan link umum. Kalau di web kurikulum grade murid tertulis \"Grade ?\", kuisnya belum tersambung."
+  - id: K12
+    source: SOP Work List
+    date: 2026-11-29
+    domain: worklist
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Kartu Work List tidak lagi dibuat otomatis dari chat WA (dimatikan 26 Nov 2026). Tugas ditulis manual oleh pemilik atau pemberi tugas."
+  - id: K13
+    source: SOP Work List
+    date: 2026-11-29
+    domain: worklist
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Setiap Jumat jam 16.00, rekap Work List dikirim ke grup tim: per orang, tugas yang selesai dan yang tertahan."
+  - id: K14
+    source: SOP Onboarding Guru
+    date: 2026-11-29
+    domain: onboarding
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Kandidat guru yang hasil tes grading gurunya belum layak tidak dilanjutkan ke 1on1 seleksi."
+  - id: K15
+    source: SOP Onboarding Guru
+    date: 2026-11-29
+    domain: onboarding
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Onboarding mandiri guru ada 6 langkah, maksimal 2 hari. Guru online wajib screen record setiap latihan, sekitar 15 menit. Guru home visit tidak perlu video."
+  - id: K16
+    source: SOP Onboarding Guru
+    date: 2026-11-29
+    domain: onboarding
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Dashboard guru (PR, progres murid, session log) wajib lengkap sebelum tanggal gajian. Kalau belum lengkap, honor ditahan sampai lengkap."
+  - id: K17
+    source: SOP Onboarding Guru
+    date: 2026-11-29
+    domain: onboarding
+    versions:
+      - effective_from: 2026-11-29
+        status: active
+        text: "Kalau murid pindah guru, admin mengganti guru di data murid supaya murid muncul di web kurikulum guru barunya."
+  - id: K18
+    source: Keputusan founder
+    date: 2026-12-03
+    domain: messaging
+    versions:
+      - effective_from: 2026-12-03
+        status: active
+        text: "Pesan ke murid atau orang tua hanya boleh memakai template yang sudah disetujui Sales. Agent tidak boleh mengirim pesan bebas ke customer."
+  - id: K19
+    source: Aturan data
+    date: 2026-12-01
+    domain: data
+    versions:
+      - effective_from: 2026-12-01
+        status: active
+        text: "Data murid dan orang tua tidak boleh dikirim keluar selain ke penyedia model AI yang dipakai. Nomor HP lengkap tidak boleh muncul di log biasa."
+  - id: K20
+    source: Ritme meeting
+    date: 2026-12-10
+    domain: meeting
+    versions:
+      - effective_from: 2026-12-10
+        status: active
+        text: "Weekly Sales, HR, dan Product digabung dalam satu meeting 75 menit: Sales 30, HR 25, Product 20 menit."

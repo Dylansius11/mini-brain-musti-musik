@@ -1,0 +1,16 @@
+# Who may change which rules. An update proposal is only raised when the
+# decision comes from someone whose authority covers the rule's domain.
+# Anyone else raising an idea is logged as "ignored: no authority".
+people:
+  - name: Head Sales
+    role: head_sales
+    can_decide: [trial, sales, pricing, messaging]
+  - name: Founder
+    role: founder
+    can_decide: ["*"]
+  - name: Admin A
+    role: admin
+    can_decide: []
+  - name: Admin B
+    role: admin
+    can_decide: []
