@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Search, ChevronDown, CheckCircle2, PauseCircle, Replace } from 'lucide-react'
 import type { RuleRecord } from '../../api/types'
-import { cn, formatDateId } from '../../lib/format'
+import { cn, formatDateId, formatDateTimeId } from '../../lib/format'
 import { SourceKeyChip } from '../SourceKeyChip'
 import { Card, Pill } from '../ui/Primitives'
 
