@@ -409,7 +409,7 @@ export function AppShell({
 
       {/* Main Column: Slim Top Context Bar + Content Canvas + Quiet Footer */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-16 border-b border-line bg-bg/95">
+        <header className="sticky top-0 z-20 h-16 border-b border-line bg-bg">
           <div className="page-wrap flex h-full items-center justify-between gap-3">
             {/* Left: Mobile Logo OR Desktop Breadcrumb */}
             <div className="flex items-center gap-2 min-w-0">
