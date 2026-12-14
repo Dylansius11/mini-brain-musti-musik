@@ -1,14 +1,24 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { MotionConfig } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { api } from './api/client'
 import { AppShell, type NavTab } from './components/layout/AppShell'
+import { CommandPalette } from './components/layout/CommandPalette'
 import { TooltipProvider } from './components/ui/Overlay'
-import { KitScreen } from './screens/KitScreen'
 import { TanyaScreen } from './screens/TanyaScreen'
-import { DataScreen } from './screens/DataScreen'
-import { AturanScreen } from './screens/AturanScreen'
-import { SkorScreen } from './screens/SkorScreen'
+
+const DataScreen = lazy(() =>
+  import('./screens/DataScreen').then((m) => ({ default: m.DataScreen })),
+)
+const AturanScreen = lazy(() =>
+  import('./screens/AturanScreen').then((m) => ({ default: m.AturanScreen })),
+)
+const SkorScreen = lazy(() =>
+  import('./screens/SkorScreen').then((m) => ({ default: m.SkorScreen })),
+)
+const KitScreen = lazy(() =>
+  import('./screens/KitScreen').then((m) => ({ default: m.KitScreen })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,9 +38,22 @@ function getInitialTab(): NavTab {
   return 'tanya'
 }
 
+function ScreenFallback() {
+  return (
+    <div className="space-y-4">
+      <div className="h-10 w-64 rounded-[12px] bg-bg-1 border border-line animate-pulse" />
+      <div className="h-64 w-full rounded-[16px] bg-bg-1 border border-line animate-pulse" />
+    </div>
+  )
+}
+
 function AppInner() {
   const [activeTab, setActiveTab] = useState<NavTab>(getInitialTab)
   const [resetSignal, setResetSignal] = useState(0)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [queuedQuestion, setQueuedQuestion] = useState<{ id: number; text: string } | null>(null)
+  const reduceMotion = useReducedMotion()
+
   const isKitMode =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('kit') === '1'
@@ -53,6 +76,11 @@ function AppInner() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+        return
+      }
       if (
         e.key === '/' &&
         !e.metaKey &&
@@ -80,36 +108,64 @@ function AppInner() {
   }
 
   return (
-    <AppShell
-      activeTab={activeTab}
-      onTabChange={handleTabChange}
-      onResetComplete={() => {
-        setAsOf(today)
-        setResetSignal((n) => n + 1)
-      }}
-    >
-      {isKitMode ? (
-        <KitScreen />
-      ) : activeTab === 'tanya' ? (
-        <TanyaScreen
-          asOf={asOf}
-          today={today}
-          onAsOfChange={setAsOf}
-          resetSignal={resetSignal}
-        />
-      ) : activeTab === 'data' ? (
-        <DataScreen />
-      ) : activeTab === 'aturan' ? (
-        <AturanScreen
-          asOf={asOf}
-          today={today}
-          onAsOfChange={setAsOf}
-          resetSignal={resetSignal}
-        />
-      ) : (
-        <SkorScreen />
-      )}
-    </AppShell>
+    <>
+      <AppShell
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+        onResetComplete={() => {
+          setAsOf(today)
+          setResetSignal((n) => n + 1)
+        }}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={isKitMode ? 'kit' : activeTab}
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
+            transition={
+              reduceMotion
+                ? { duration: 0.01 }
+                : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+            }
+          >
+            <Suspense fallback={<ScreenFallback />}>
+              {isKitMode ? (
+                <KitScreen />
+              ) : activeTab === 'tanya' ? (
+                <TanyaScreen
+                  asOf={asOf}
+                  today={today}
+                  onAsOfChange={setAsOf}
+                  resetSignal={resetSignal}
+                  queuedQuestion={queuedQuestion}
+                  onQueuedConsumed={() => setQueuedQuestion(null)}
+                />
+              ) : activeTab === 'data' ? (
+                <DataScreen />
+              ) : activeTab === 'aturan' ? (
+                <AturanScreen
+                  asOf={asOf}
+                  today={today}
+                  onAsOfChange={setAsOf}
+                  resetSignal={resetSignal}
+                />
+              ) : (
+                <SkorScreen />
+              )}
+            </Suspense>
+          </motion.div>
+        </AnimatePresence>
+      </AppShell>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onSelectTab={handleTabChange}
+        onAskQuestion={(text) => setQueuedQuestion({ id: Date.now(), text })}
+      />
+    </>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   ChevronDown,
@@ -6,9 +6,9 @@ import {
   Check,
   Info,
   Wrench,
-  Cpu,
   Clock,
   Split,
+  ArrowUpRight,
 } from 'lucide-react'
 import type { AskResponse } from '../../api/types'
 import { cn } from '../../lib/format'
@@ -17,8 +17,11 @@ import { Card, Pill } from '../ui/Primitives'
 import { StatusBadge } from '../ui/StatusBadge'
 
 interface AnswerCardProps {
+  questionText: string
   response: AskResponse
   animate?: boolean
+  onReaskCandidate?: (nextQuestion: string) => void
+  onFocusRuleKey?: (ruleId: string) => void
 }
 
 function parseCandidateStatus(label: string): 'active' | 'paused' | 'stopped' | null {
@@ -37,7 +40,54 @@ function splitCandidateLabel(label: string): { name: string; meta: string | null
   return { name: label, meta: null }
 }
 
-export function AnswerCard({ response, animate = true }: AnswerCardProps) {
+function buildReaskQuestion(originalQuestion: string, candidateId: string, candidateName: string): string {
+  const clean = originalQuestion.trim().replace(/\?+$/, '')
+  return `${clean} (khusus ${candidateName}, ${candidateId})?`
+}
+
+function StreamingAnswerText({ text, animate }: { text: string; animate: boolean }) {
+  const reduceMotion = useReducedMotion()
+  const words = useMemo(() => text.split(' '), [text])
+
+  if (!animate || reduceMotion) {
+    return (
+      <p className="text-[1.125rem] leading-[1.6] font-medium text-text m-0 max-w-[68ch]">
+        {text}
+      </p>
+    )
+  }
+
+  // Spread word reveals across ~520ms total regardless of length
+  const step = Math.min(0.032, 0.52 / Math.max(words.length, 1))
+
+  return (
+    <p className="text-[1.125rem] leading-[1.6] font-medium text-text m-0 max-w-[68ch]">
+      {words.map((word, idx) => (
+        <motion.span
+          key={`${idx}-${word}`}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.2,
+            delay: idx * step,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="inline-block mr-[0.28em]"
+        >
+          {word}
+        </motion.span>
+      ))}
+    </p>
+  )
+}
+
+export function AnswerCard({
+  questionText,
+  response,
+  animate = true,
+  onReaskCandidate,
+  onFocusRuleKey,
+}: AnswerCardProps) {
   const { answer, trace, usage, as_of } = response
   const [traceOpen, setTraceOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -67,17 +117,15 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
     <motion.div
       initial={animate && !reduceMotion ? { opacity: 0, y: 10 } : false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full max-w-[760px]"
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="w-full max-w-[820px]"
     >
       <Card
         accent={cardAccent}
         className={cn(
-          'space-y-4',
-          answer.status === 'unknown' && 'border-l-[3px] border-l-st-unknown',
-          answer.status === 'conflict' && 'border-l-[3px] border-l-st-conflict',
-          answer.status === 'ambiguous' && 'border-l-[3px] border-l-st-ambiguous',
-          answer.status === 'answered' && 'border-l-[3px] border-l-amber',
+          'space-y-4 p-5 sm:p-6',
+          answer.status === 'conflict' && 'bg-st-conflict/[0.03]',
+          answer.status === 'ambiguous' && 'bg-st-ambiguous/[0.03]',
         )}
       >
         {/* Header: Status + Verdict + Copy */}
@@ -111,16 +159,13 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
           </button>
         </div>
 
-        {/* Main Answer Copy */}
-        <p className="text-[1.125rem] leading-[1.55] font-medium text-text m-0">
-          {answer.answer}
-        </p>
+        {/* Main Answer Copy (streams in smoothly) */}
+        <StreamingAnswerText text={answer.answer} animate={animate} />
 
-        {/* Conflict Split View */}
+        {/* Conflict Split View with visible seam */}
         {answer.status === 'conflict' && answer.positions.length >= 2 && (
-          <div className="rounded-[16px] border border-st-conflict/30 bg-bg-2/70 p-4">
+          <div className="rounded-[14px] border border-st-conflict/35 bg-bg-2/70 p-4">
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-5 items-stretch">
-              {/* Position 1 */}
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <SourceKeyChip sourceId={answer.positions[0].source} asOf={as_of} />
@@ -128,22 +173,21 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
                     Posisi 1
                   </span>
                 </div>
-                <blockquote className="m-0 text-sm text-text leading-relaxed border-l-2 border-st-conflict/45 pl-3">
+                <p className="m-0 text-sm text-text leading-relaxed">
                   &ldquo;{answer.positions[0].says}&rdquo;
-                </blockquote>
+                </p>
               </div>
 
-              {/* Dedicated middle divider column (horizontal on mobile, vertical on sm+) */}
+              {/* Dedicated middle seam column */}
               <div className="flex sm:flex-col items-center justify-center gap-2">
-                <div className="h-px flex-1 sm:h-auto sm:w-px bg-st-conflict/30" />
-                <span className="inline-flex items-center gap-1 rounded-pill border border-st-conflict/40 bg-bg-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-st-conflict shrink-0">
+                <div className="h-px flex-1 sm:h-auto sm:w-px bg-st-conflict/35" />
+                <span className="inline-flex items-center gap-1 rounded-[6px] border border-st-conflict/45 bg-bg-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-st-conflict shrink-0">
                   <Split className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                   bertentangan
                 </span>
-                <div className="h-px flex-1 sm:h-auto sm:w-px bg-st-conflict/30" />
+                <div className="h-px flex-1 sm:h-auto sm:w-px bg-st-conflict/35" />
               </div>
 
-              {/* Position 2 */}
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <SourceKeyChip sourceId={answer.positions[1].source} asOf={as_of} />
@@ -151,17 +195,17 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
                     Posisi 2
                   </span>
                 </div>
-                <blockquote className="m-0 text-sm text-text leading-relaxed border-l-2 border-st-conflict/45 pl-3">
+                <p className="m-0 text-sm text-text leading-relaxed">
                   &ldquo;{answer.positions[1].says}&rdquo;
-                </blockquote>
+                </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Ambiguous Candidates Row (and near-match on unknown like Q21) */}
+        {/* Ambiguous Candidate Cards (with interactive pick-to-reask!) */}
         {answer.candidates.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {answer.status === 'unknown' && (
               <p className="text-xs font-bold uppercase tracking-[0.08em] text-text-dim m-0">
                 Paling mirip (bukan kecocokan pasti)
@@ -175,9 +219,9 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
                   <div
                     key={cand.id}
                     className={cn(
-                      'rounded-[14px] border p-3.5 flex flex-col justify-between gap-2.5',
+                      'rounded-[14px] border p-4 flex flex-col justify-between gap-3',
                       answer.status === 'ambiguous'
-                        ? 'border-st-ambiguous/35 bg-st-ambiguous/6'
+                        ? 'border-st-ambiguous/40 bg-st-ambiguous/[0.06]'
                         : 'border-line-strong bg-bg-2/60',
                     )}
                   >
@@ -207,34 +251,75 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
                       </div>
                       <SourceKeyChip sourceId={cand.id} asOf={as_of} />
                     </div>
-                    {cand.detail && (
-                      <p className="text-xs font-mono text-text-dim border-t border-line pt-2 m-0">
-                        {cand.detail}
-                      </p>
-                    )}
+
+                    <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
+                      <span className="text-xs font-mono text-text-dim truncate">
+                        {cand.detail ?? cand.id}
+                      </span>
+                      {onReaskCandidate && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onReaskCandidate(
+                              buildReaskQuestion(questionText, cand.id, parsed.name),
+                            )
+                          }
+                          className="inline-flex items-center gap-1 min-h-[34px] rounded-pill border border-st-ambiguous/45 bg-bg-1 px-3 text-xs font-bold text-st-ambiguous hover:bg-st-ambiguous/15 transition-colors cursor-pointer shrink-0"
+                        >
+                          <span>Tanya {cand.id}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )
               })}
             </div>
             {answer.status === 'ambiguous' && (
               <p className="text-xs font-semibold text-st-ambiguous m-0">
-                Sistem tidak memilih. Pastikan yang mana yang dimaksud.
+                Sistem tidak memilih. Klik salah satu kandidat di atas untuk menanyakan ulang secara spesifik.
               </p>
             )}
           </div>
         )}
 
-        {/* Sources Row (Piano Keys) */}
+        {/* Sources Row (Piano Keys + scroll-link to Rule Keyboard) */}
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim mr-1">
             Sumber
           </span>
           {answer.sources.length > 0 ? (
             answer.sources.map((src) => (
-              <SourceKeyChip key={src} sourceId={src} asOf={as_of} />
+              <span
+                key={src}
+                className="inline-flex items-center gap-1"
+                onMouseEnter={() => {
+                  if (src.startsWith('K')) onFocusRuleKey?.(src)
+                }}
+              >
+                <SourceKeyChip sourceId={src} asOf={as_of} />
+              </span>
             ))
           ) : (
             <span className="text-xs text-text-dim">Tidak ada sumber yang mencakup</span>
+          )}
+
+          {answer.sources.some((s) => s.startsWith('K')) && onFocusRuleKey && (
+            <button
+              type="button"
+              onClick={() => {
+                const firstK = answer.sources.find((s) => s.startsWith('K'))
+                if (firstK) {
+                  onFocusRuleKey(firstK)
+                  document
+                    .getElementById('rule-keyboard')
+                    ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+                }
+              }}
+              className="ml-auto text-[11px] font-semibold text-text-dim hover:text-amber transition-colors cursor-pointer min-h-[32px] px-2"
+            >
+              Sorot di papan tuts
+            </button>
           )}
         </div>
 
@@ -246,41 +331,39 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
           </div>
         )}
 
-        {/* Collapsible "Cara kerja" Trace */}
+        {/* Collapsible "Cara saya mencari" Trace + quiet usage line */}
         <div className="border-t border-line pt-3">
-          <button
-            type="button"
-            onClick={() => setTraceOpen((v) => !v)}
-            aria-expanded={traceOpen}
-            className="flex w-full items-center justify-between gap-3 min-h-[38px] text-left text-xs text-text-dim hover:text-text transition-colors cursor-pointer"
-          >
-            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-bold text-text">Cara kerja</span>
-              <span className="inline-flex items-center gap-1 font-mono">
-                <Wrench className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} aria-hidden="true" />
-                {trace.length} alat
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setTraceOpen((v) => !v)}
+              aria-expanded={traceOpen}
+              className="inline-flex items-center gap-2 min-h-[38px] text-left text-xs font-bold text-text hover:text-amber transition-colors cursor-pointer"
+            >
+              <Wrench className="w-3.5 h-3.5 text-amber" strokeWidth={1.75} aria-hidden="true" />
+              <span>Cara saya mencari</span>
+              <span className="font-mono font-semibold text-text-dim">
+                ({trace.length} alat)
               </span>
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                <Cpu className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                {totalTokens.toLocaleString('id-ID')} token
-              </span>
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                <Clock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <ChevronDown
+                className={cn(
+                  'w-4 h-4 text-text-dim transition-transform duration-200',
+                  traceOpen && 'rotate-180',
+                )}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-text-dim tabular-nums">
+              <span>{totalTokens.toLocaleString('id-ID')} token</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
                 {latencySec} dtk
               </span>
-              <span className="hidden sm:inline font-mono text-text-faint">
-                {usage.model}
-              </span>
-            </span>
-            <ChevronDown
-              className={cn(
-                'w-4 h-4 shrink-0 transition-transform duration-200',
-                traceOpen && 'rotate-180',
-              )}
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </button>
+              <span className="hidden sm:inline text-text-faint">{usage.model}</span>
+            </div>
+          </div>
 
           <AnimatePresence initial={false}>
             {traceOpen && (
@@ -288,10 +371,10 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
                 initial={reduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className="overflow-hidden"
               >
-                <div className="mt-3 space-y-3 rounded-[14px] border border-line bg-bg/70 p-3.5 text-xs">
+                <div className="mt-3 space-y-3 rounded-[12px] border border-line bg-bg/80 p-3.5 text-xs">
                   {trace.length === 0 ? (
                     <p className="text-text-dim m-0">
                       Dijawab langsung dari konteks aturan aktif per{' '}
