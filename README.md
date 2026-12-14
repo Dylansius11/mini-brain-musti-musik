@@ -2,7 +2,7 @@
 
 Company Brain Mini untuk menjawab pertanyaan tim dari aturan dan data, dengan sumber serta persetujuan manusia untuk perubahan aturan.
 
-<!-- LIVE-DEMO -->
+**Demo langsung:** https://otak-mini-musti-musik.vercel.app (tier gratis Groq dan state sementara di `/tmp`; bila muncul "Groq sedang penuh", tunggu beberapa menit. Tanpa backend, tambahkan `?mock=1` untuk data contoh.)
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
