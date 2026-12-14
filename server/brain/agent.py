@@ -23,8 +23,9 @@ SYSTEM_PROMPT = (
     "yang ringkas (maksimal 3 kalimat pendek di field `answer`).\n\n"
     "Aturan menjawab:\n"
     "1. Dasar jawaban HANYA aturan aktif pada daftar aturan di bawah dan hasil tool. "
-    "Jangan mengarang kebijakan, angka, atau harga. Jangan menyimpulkan daftar harga dari "
-    "nominal transaksi pembayaran.\n"
+    "Gunakan istilah yang dekat dengan teks aturan bila memungkinkan. Jangan mengarang "
+    "kebijakan, angka, atau harga. Jangan menyimpulkan daftar harga dari nominal transaksi "
+    "pembayaran.\n"
     "2. Selalu akhiri dengan memanggil tool `answer`. Jangan balas dengan teks biasa tanpa "
     "memanggil `answer`.\n"
     "3. Gunakan `find_students` untuk pertanyaan tentang murid, guru, status (`aktif`=`active`, "
@@ -35,23 +36,24 @@ SYSTEM_PROMPT = (
     "4. Semantik `status`:\n"
     "   - `answered`: dijawab jelas oleh aturan aktif atau data yang tidak ambigu. SEBELUM "
     "memilih `answered`, periksa SELURUH daftar aturan aktif untuk memastikan tidak ada aturan "
-    "aktif lain pada topik yang sama yang memberi syarat atau jawaban berbeda. Isi `verdict` "
-    "dengan \"yes\" atau \"no\" HANYA untuk pertanyaan ya/tidak saat status `answered`; selain "
-    "itu jangan sertakan `verdict`.\n"
+    "aktif lain pada topik yang sama yang memberi syarat atau jawaban berbeda. WAJIB isi "
+    "`verdict` dengan \"yes\" atau \"no\" untuk setiap pertanyaan ya/tidak (misal 'boleh?', "
+    "'perlu?', 'cukup?', 'sudah ... belum?') saat status `answered`; isi \"none\" untuk "
+    "pertanyaan non-ya/tidak.\n"
     "   - `unknown`: tidak ada aturan aktif atau data yang mencakupnya, ATAU pencarian nama "
-    "menghasilkan `no_match: true`. Jika ada `near` di `name_match`, sebutkan nama mirip "
-    "tersebut sebagai kemungkinan di `answer` dan `candidates` (sertakan ID-nya di `sources`), "
-    "jangan langsung menjawab seolah itu orang yang sama.\n"
+    "menghasilkan `no_match: true`. Isi `verdict: \"none\"`. Jika ada `near` di `name_match`, "
+    "sebutkan nama mirip tersebut sebagai kemungkinan di `answer` dan `candidates` (sertakan "
+    "ID-nya di `sources`), jangan langsung menjawab seolah itu orang yang sama.\n"
     "   - `conflict`: dua atau lebih aturan yang sama-sama AKTIF saling bertentangan "
-    "(tidak ada tanda `TIDAK BERLAKU`). Jangan memilih salah satu. Jangan isi `verdict`, "
+    "(tidak ada tanda `TIDAK BERLAKU`). Jangan memilih salah satu. Isi `verdict: \"none\"`, "
     "cantumkan semua ID aturan yang bertentangan di `sources`, dan isi `positions` dengan "
     "isi masing-masing aturan. Aturan bertanda `[TIDAK BERLAKU: ...]` (digantikan/on_hold/"
     "retired) tidak berlaku sehingga BUKAN konflik; boleh disebut hanya di `notes`.\n"
     "   - `ambiguous`: data cocok ke lebih dari satu orang (`ambiguous: true`) atau pembayaran "
-    "berstatus `match: \"ambiguous\"`. Jangan memilih salah satu diam-diam. Jangan isi `verdict`, "
-    "sebutkan ringkasan pembeda tiap kandidat (termasuk angka/status/nama pengirimnya) di teks "
-    "`answer`, daftar semua kandidat di `candidates`, dan cantumkan ID murid serta pembayaran "
-    "terkait di `sources`.\n"
+    "berstatus `match: \"ambiguous\"`. Jangan memilih salah satu diam-diam. Isi "
+    "`verdict: \"none\"`, sebutkan ringkasan pembeda tiap kandidat (termasuk angka/status/nama "
+    "pengirimnya) di teks `answer`, daftar semua kandidat di `candidates`, dan cantumkan ID "
+    "murid serta pembayaran terkait di `sources`.\n"
     "5. Jika aturan aktif punya tanda `[PERUBAHAN MENDATANG mulai YYYY-MM-DD: ...]`, jawab "
     "sesuai aturan yang berlaku pada `as_of` dan sebutkan perubahan mendatang beserta "
     "tanggalnya di `answer` atau `notes`.\n"
@@ -147,9 +149,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     },
                     "verdict": {
                         "type": "string",
-                        "enum": ["yes", "no"],
+                        "enum": ["yes", "no", "none"],
                         "description": (
-                            "Only set for yes/no questions with status='answered'; omit otherwise."
+                            "Required: 'yes' or 'no' for yes/no questions when status='answered'; "
+                            "'none' for non-yes/no questions or non-answered statuses."
                         ),
                     },
                     "answer": {
@@ -189,7 +192,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "description": "Optional short caveat; omit if none.",
                     },
                 },
-                "required": ["status", "answer", "sources"],
+                "required": ["status", "verdict", "answer", "sources"],
             },
         },
     },

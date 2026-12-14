@@ -52,6 +52,16 @@ class Answer(BaseModel):
     positions: list[Position] = Field(default_factory=list)
     notes: str | None = None
 
+    @field_validator("verdict", mode="before")
+    @classmethod
+    def _clean_verdict(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        text = str(v).strip().lower()
+        if text in {"", "none", "null", "n/a"}:
+            return None
+        return text
+
     @field_validator("answer")
     @classmethod
     def _clean_answer(cls, v: str) -> str:
