@@ -86,7 +86,7 @@ class AppConfig:
     eval_runs: int
     usd_idr: float
     today: str = DEFAULT_TODAY
-    state_backend: str = "file"
+    state_backend: str = "auto"
     cors_origins: tuple[str, ...] = field(default_factory=lambda: DEFAULT_CORS_ORIGINS)
     rate_limit_per_min: int | None = None
 
@@ -170,7 +170,7 @@ def load_config(root: Path | None = None) -> AppConfig:
         eval_runs=int(raw.get("eval_runs", 3)),
         usd_idr=float(raw.get("usd_idr", 16500)),
         today=DEFAULT_TODAY,
-        state_backend=os.getenv("STATE_BACKEND", "file").strip() or "file",
+        state_backend=os.getenv("STATE_BACKEND", "auto").strip() or "auto",
         cors_origins=_parse_cors_origins(),
         rate_limit_per_min=_parse_rate_limit_per_min(),
     )
