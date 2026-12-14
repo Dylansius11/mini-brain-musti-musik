@@ -213,3 +213,19 @@ Tests (`uv run pytest -q`, no network): cleaner reproduces `docs/fixtures/studen
 4. Swapping a model = editing one `model:` line in `models.yaml`; no other file changes.
 5. README gives the run steps, the table and the measured cost; `.env` is not in the repo.
 6. Web matches `design/DESIGN.md` at 375, 768 and 1440 px.
+
+## 9. Deploy readiness (Vercel, later; local stays the primary path)
+Goal: the same code runs locally with `uv run brain serve` and, with no rewrite, as one Vercel project (static web at `/`, FastAPI Function at `/api`). The deploy itself is a later slice owned by the orchestrator; these constraints keep it a small change.
+
+Backend:
+1. **State behind one interface.** Proposals, the rules overlay, the answer log and the answer cache go through `StateStore` (`get`, `put`, `list`, `delete` by key) with `FileStore` as the default (`data/state/`). `STATE_BACKEND=file` is the default; a hosted adapter (Vercel Blob or Redis) is added in the deploy slice by writing one class. No other module may write to disk outside `StateStore` (the eval runner's `eval/runs` and `eval/results.json` are CLI-only and exempt).
+2. **Entrypoint.** `pyproject.toml` declares `[tool.vercel] entrypoint = "<module>:app"` pointing at the FastAPI app. All routes are already under `/api`. Importing the module must not touch the network or write files.
+3. **Paths.** Read `data/`, `models.yaml` and `eval/gold.yaml` relative to a project root resolved once (env `BRAIN_ROOT`, else discovered from the package location), never from the current working directory.
+4. **Config from the environment first.** Keys, `CORS_ORIGINS`, `STATE_BACKEND`, `RATE_LIMIT_PER_MIN` are read from environment variables; `.env` is only a local convenience and its absence is not an error when the variables exist.
+5. **Light rate limit.** Optional per-IP limit on `/api/ask` and `/api/proposals/*` (in memory, best effort), off by default, enabled by `RATE_LIMIT_PER_MIN`. It is a courtesy guard for the free Groq tier, not a security boundary.
+6. **Lean bundle.** Runtime dependencies only in `[project].dependencies` (dev tools in a dev group); nothing in `server/` imports pytest or the eval kit at request time.
+
+Frontend:
+1. `VITE_API_BASE` defaults to `/api` (same origin). The Vite dev server proxies `/api` to `http://localhost:8000`, so dev and production use the same URLs and CORS is not needed.
+2. `base: '/'`, build output `web/dist`, no absolute filesystem or localhost URLs in source. Mock mode stays behind `VITE_MOCK` or `?mock=1`.
+3. No secrets in the web bundle. Only `VITE_*` values that are safe to publish.
