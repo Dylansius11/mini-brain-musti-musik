@@ -67,13 +67,11 @@ All numbers below are real Groq free-tier measurements (real spend = Rp 0; cost 
 
 | Profile | Model | Completed runs | Mean Acc | Tokens/Q (in / out) | Cost/1,000 Q (USD) | Cost/1,000 Q (IDR) | After Approval |
 |---|---|---|---:|---:|---:|---:|---|
-| `strong` | `openai/gpt-oss-120b` | 15/21, 18/21 (2 full runs; Run 3 hit TPD at Q13) | 78.5% | 3,609 / 151 | $1.30 | Rp 21,420 | pending TPD reset |
-| `alt` | `qwen/qwen3.8-27b` | 20/21 (1 full run; Run 2 reached 18/19 before TPD at Q20) | 95.2% | 4,423 / 151 | $4.14 | Rp 68,350 | pending TPD reset |
-| `cheap` | `openai/gpt-oss-20b` | 14/21, 16/21, 17/21 (3 full runs) | 74.6% | 3,630 / 120 | $0.66 | Rp 10,895 | FAIL `[4, 6, 7, 9]` (Q4 & Q6 passed; Q7/Q9 drifted from Run 1 baseline errors) |
+| `strong` | `openai/gpt-oss-120b` | 15/21, 18/21 (2 complete; Run 3 has 15/21 cached) | 78.5% | 3,609 / 151 | $1.298 | Rp 21,420 | not run |
+| `alt` | `qwen/qwen3.8-27b` | 20/21 (1 complete; Run 2 has 20/21 cached, Run 3 has 0/21) | 95.2% | 4,423 / 151 | $4.142 | Rp 68,350 | not run |
+| `cheap` | `openai/gpt-oss-20b` | 14/21, 16/21, 17/21 (3 complete) | 74.6% | 3,630 / 120 | $0.66 | Rp 10,895 | FAIL `[4, 6, 7, 9]` (expected `[4, 6]`) |
 
-Groq daily token cap (TPD) note:
-- Both `GROQ_API_KEY` and `GROQ_API_KEY_FALLBACK` hit Groq's per-model daily token limit (TPD) on `openai/gpt-oss-120b` at Run 3 Q13 (after 2 full 21-question runs + 12 questions of Run 3, all cached in `eval/runs/gold_strong_run*.jsonl`) and on `qwen/qwen3.8-27b` at Run 2 Q20 (after 1 full 21-question run + 19 questions of Run 2, all cached in `eval/runs/gold_alt_run*.jsonl`).
-- Once the Groq free-tier daily quota resets, re-running `uv run brain eval --profiles strong --runs 3 --key primary` and `uv run brain eval --profiles alt --runs 3 --key fallback` (followed by `--after-approval`) will resume directly from the cached JSONL lines with zero redundant calls.
+On resumption, the client reported daily caps for both keys: `strong` primary at Run 3 Q15 and fallback at Q16; `alt` fallback at Run 2 Q20 and primary at Q21. The client rotated keys before stopping with `All configured API keys hit their daily limit.` Its output did not include the server's retry-after text. Neither after-approval evaluation ran. Partial runs are excluded from the summary and failure table.
 
 ### Anti-overfit variants (`eval/variants.yaml`, 12 paraphrases and new entities)
 
@@ -85,6 +83,20 @@ Groq daily token cap (TPD) note:
 ### Chat proposal extractor (`data/raw/chat_admin_2026-12-12.txt`)
 
 Verified live on `strong`: extracted 2/2 expected proposals (`p_01`: `set_status` K09 -> `on_hold` effective `2026-12-12` at `09.52`; `p_02`: `amend` K06 -> 25 menit effective `2026-12-15` at `10.10`) and 7/7 exact ignored line reasons matching `eval/gold.yaml` `proposals`.
+
+## Failure analysis
+
+Current-config cached answers were graded against `eval/gold.yaml`; counts include completed runs only (strong: 2, alt: 1). Reasons are the grader's failed checks.
+
+| Profile | Question | Failed runs | Grader reason |
+|---|---:|---:|---|
+| strong | 1 | 2/2 | verdict |
+| strong | 2 | 1/2 | facts |
+| strong | 3 | 1/2 | verdict |
+| strong | 7 | 2/2 | facts |
+| strong | 15 | 1/2 | facts |
+| strong | 19 | 2/2 | status, sources, facts |
+| alt | 6 | 1/1 | status, sources |
 
 ## Known limits and observations
 
