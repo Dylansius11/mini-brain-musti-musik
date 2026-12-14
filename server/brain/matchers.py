@@ -6,7 +6,7 @@ from typing import Any
 
 from rapidfuzz import fuzz
 
-from brain.privacy import normalize_phone
+from brain.privacy import mask_phone, normalize_phone
 from brain.students import (
     STATUS_MAP,
     Teacher,
@@ -79,6 +79,52 @@ def match_phone(query: str, students: list[dict[str, Any]]) -> list[dict[str, An
     if not target:
         return []
     return [s for s in students if s["phone"] == target]
+
+
+def _looks_like_phone(query: str) -> bool:
+    """Return True when query is predominantly a phone number (digits and phone punctuation)."""
+    stripped = query.strip()
+    if not stripped:
+        return False
+    digits = [ch for ch in stripped if ch.isdigit()]
+    if len(digits) < 6:
+        return False
+    allowed = set("0123456789+- ()")
+    return all(ch in allowed for ch in stripped)
+
+
+def match_query(
+    query: str,
+    students: list[dict[str, Any]],
+    teachers: list[Teacher],
+) -> dict[str, Any]:
+    """Detect phone, teacher alias, or student name for POST /api/data/match-name (SPEC 5)."""
+    if _looks_like_phone(query):
+        masked = mask_phone(query)
+        matched = [_compact_student(s) for s in match_phone(query, students)]
+        return {
+            "kind": "phone",
+            "query": masked,
+            "masked": masked,
+            "students": matched,
+        }
+
+    teacher = resolve_teacher(query, teachers)
+    if teacher is not None:
+        matched = [_compact_student(s) for s in students if s["teacher_id"] == teacher.id]
+        return {
+            "kind": "teacher",
+            "query": query.strip(),
+            "teacher": {
+                "id": teacher.id,
+                "name": teacher.name,
+                "display": teacher.display,
+            },
+            "students": matched,
+        }
+
+    res = match_name(query, students)
+    return {"kind": "name", **res}
 
 
 def find_students(

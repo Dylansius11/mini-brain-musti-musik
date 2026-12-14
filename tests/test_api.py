@@ -80,8 +80,30 @@ def test_sources_and_match_name_endpoints(tmp_path: Path) -> None:
 
         nm = client.post("/api/data/match-name", json={"name": "Dimas Prakoso"})
         assert nm.status_code == 200
-        assert nm.json()["no_match"] is True
-        assert nm.json()["near"][0]["id"] == "M05"
+        nm_body = nm.json()
+        assert nm_body["kind"] == "name"
+        assert nm_body["no_match"] is True
+        assert nm_body["near"][0]["id"] == "M05"
+
+        ph = client.post("/api/data/match-name", json={"name": "0812-0000-0109"})
+        assert ph.status_code == 200
+        ph_body = ph.json()
+        assert ph_body["kind"] == "phone"
+        assert ph_body["masked"] == "0812****0109"
+        assert [s["id"] for s in ph_body["students"]] == ["M09"]
+        assert "0812-0000-0109" not in json.dumps(ph_body)
+        assert "081200000109" not in json.dumps(ph_body)
+
+        tch = client.post("/api/data/match-name", json={"name": "rina s"})
+        assert tch.status_code == 200
+        tch_body = tch.json()
+        assert tch_body["kind"] == "teacher"
+        assert tch_body["teacher"] == {
+            "id": "T-RINA",
+            "name": "Rina Susanti",
+            "display": "Kak Rina",
+        }
+        assert len(tch_body["students"]) == 9
 
 
 def test_ask_endpoint_and_rate_limit_503(tmp_path: Path) -> None:

@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from brain.agent import BrainAgent
 from brain.config import AppConfig, load_config
 from brain.llm import LLMError, ModelClient, RateLimitExhaustedError
-from brain.matchers import match_name
+from brain.matchers import match_query
 from brain.payments import clean_payments
 from brain.privacy import mask_phones_in_obj, mask_phones_in_text
 from brain.proposals import ProposalService, ProposalStore
@@ -284,7 +284,7 @@ def create_app(
 
     @app.post("/api/data/match-name")
     def post_match_name(body: MatchNameRequest) -> dict[str, Any]:
-        return match_name(body.name, state.students)
+        return match_query(body.name, state.students, state.teachers)
 
     @app.post("/api/ask")
     def post_ask(body: AskRequest) -> Any:
