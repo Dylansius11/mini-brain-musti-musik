@@ -10,6 +10,7 @@ import { StudentsSection } from '../components/data/StudentsSection'
 import { StudentComparePanel } from '../components/data/StudentComparePanel'
 import { NameMatcherBox } from '../components/data/NameMatcherBox'
 import { PaymentsSection } from '../components/data/PaymentsSection'
+import { CleaningReport } from '../components/data/CleaningReport'
 
 export function DataScreen() {
   const [subView, setSubView] = useState<'siswa' | 'pembayaran'>('siswa')
@@ -168,7 +169,7 @@ export function DataScreen() {
               )}
             </div>
 
-            <div className="xl:col-span-6 min-w-0">
+            <div className="xl:col-span-6 min-w-0 space-y-6">
               <NameMatcherBox
                 onComparePair={handleComparePair}
                 onQueryResult={(q, scores) => {
@@ -176,6 +177,7 @@ export function DataScreen() {
                   setMatcherScores(scores)
                 }}
               />
+              {students.length > 0 && <CleaningReport rows={students} />}
             </div>
           </div>
 

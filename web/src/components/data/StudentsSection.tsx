@@ -6,7 +6,7 @@ import { SourceKeyChip } from '../SourceKeyChip'
 import { Card, Pill } from '../ui/Primitives'
 import { Tooltip } from '../ui/Overlay'
 
-const FLAG_META: Record<string, { label: string; tone: 'conflict' | 'amber' | 'ambiguous' }> = {
+export const FLAG_META: Record<string, { label: string; tone: 'conflict' | 'amber' | 'ambiguous' }> = {
   duplicate_name: { label: 'Nama kembar', tone: 'ambiguous' },
   single_word_name: { label: 'Nama 1 kata (K02)', tone: 'conflict' },
   phone_length_unusual: { label: 'Nomor 11 digit', tone: 'amber' },
@@ -20,12 +20,12 @@ const STATUS_LABEL: Record<string, string> = {
   stopped: 'Berhenti',
 }
 
-function isStatusChanged(rawStatus: string, cleanStatus: string): boolean {
+export function isStatusChanged(rawStatus: string, cleanStatus: string): boolean {
   const cleanLabel = STATUS_LABEL[cleanStatus] ?? cleanStatus
   return rawStatus !== cleanLabel
 }
 
-function isPhoneChanged(rawPhone: string, cleanMasked: string): boolean {
+export function isPhoneChanged(rawPhone: string, cleanMasked: string): boolean {
   return rawPhone !== cleanMasked && /[+\-\s]/.test(rawPhone)
 }
 
