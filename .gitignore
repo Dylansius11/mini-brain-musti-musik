@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .scratch/
+docs-private/
 
 # runtime state: proposals, approved rule versions, eval run logs, request logs
 data/state/*
