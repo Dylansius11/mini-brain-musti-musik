@@ -236,6 +236,8 @@ export interface Proposal {
   decided_at: string | null
   decided_by: string | null
   reason?: string | null
+  /** set by extract: true when an identical proposal was already in the inbox */
+  already_known?: boolean
   diff?: {
     from: string
     to: string

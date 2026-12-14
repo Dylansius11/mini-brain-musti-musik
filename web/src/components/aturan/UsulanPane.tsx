@@ -28,6 +28,7 @@ interface UsulanPaneProps {
 export function UsulanPane({ onApprovedRules, resetSignal, domainByRule }: UsulanPaneProps) {
   const queryClient = useQueryClient()
   const [chatText, setChatText] = useState('')
+  const [extractNote, setExtractNote] = useState('')
   const [actorName, setActorName] = useState('Head Sales')
   const [tab, setTab] = useState<InboxTab>('pending')
   const [ignored, setIgnored] = useState<IgnoredChatLine[]>([])
@@ -62,6 +63,12 @@ export function UsulanPane({ onApprovedRules, resetSignal, domainByRule }: Usula
     mutationFn: (chat: string) => api.extractProposals(chat),
     onSuccess: (data) => {
       setIgnored(data.ignored)
+      const known = data.proposals.filter((p) => p.already_known).length
+      setExtractNote(
+        data.proposals.length === 0
+          ? 'Tidak ada keputusan berwenang di chat ini.'
+          : `Ditemukan ${data.proposals.length} usulan${known ? `, ${known} sudah ada di antrean` : ''}.`,
+      )
       setTab('pending')
       void refreshInbox()
     },
@@ -141,6 +148,12 @@ export function UsulanPane({ onApprovedRules, resetSignal, domainByRule }: Usula
         {extractMutation.isError && (
           <p className="m-0 text-xs text-st-conflict">
             {extractMutation.error?.message || 'Gagal membaca potongan chat. Periksa koneksi API dan coba lagi.'}
+          </p>
+        )}
+
+        {extractNote && !extractMutation.isError && !extractMutation.isPending && (
+          <p role="status" className="m-0 text-xs font-semibold text-text-dim">
+            {extractNote}
           </p>
         )}
       </Card>

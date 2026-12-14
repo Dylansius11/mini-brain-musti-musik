@@ -478,9 +478,10 @@ export const mockApi = {
 
   async extractProposals(_chat: string): Promise<ExtractProposalsResponse> {
     await sleep(450)
+    const again = state.extractedOnce
     state.extractedOnce = true
     const data = clone(proposalsExtractFixture) as ExtractProposalsResponse
-    data.proposals = data.proposals.map(withDecision)
+    data.proposals = data.proposals.map((p) => ({ ...withDecision(p), already_known: again }))
     return data
   },
 
