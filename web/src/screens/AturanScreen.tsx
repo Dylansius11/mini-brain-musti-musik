@@ -50,7 +50,7 @@ export function AturanScreen({
         </p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] items-start">
         <RulesListPane
           rules={rulesQuery.data?.rules ?? []}
           asOf={asOf}

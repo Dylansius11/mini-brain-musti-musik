@@ -39,7 +39,7 @@ export function PaymentsSection({ rows }: PaymentsSectionProps) {
       </div>
 
       {/* Desktop table */}
-      <Card className="hidden md:block p-0 overflow-hidden">
+      <Card className="hidden lg:block p-0 overflow-hidden">
         <div className="overflow-x-auto scroll-x-hint">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
@@ -147,8 +147,8 @@ export function PaymentsSection({ rows }: PaymentsSectionProps) {
         </div>
       </Card>
 
-      {/* Mobile Cards */}
-      <div className="md:hidden space-y-3">
+      {/* Mobile / Tablet Cards */}
+      <div className="lg:hidden space-y-3">
         {rows.map((p) => {
           const badge = MATCH_BADGE[p.match] ?? MATCH_BADGE.none
           const BadgeIcon = badge.icon

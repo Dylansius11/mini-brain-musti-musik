@@ -192,7 +192,7 @@ export function TanyaScreen({
               onChange={(e) => setInput(e.target.value)}
               placeholder="Contoh: Free trial berapa menit?"
               autoComplete="off"
-              className="h-14 w-full rounded-pill border border-line-strong bg-bg-2 pl-5 pr-16 text-base text-text placeholder:text-text-faint transition-[border-color,box-shadow] duration-200 focus:border-amber focus:shadow-[0_0_0_3px_var(--amber-glow)] focus:outline-none"
+              className="h-14 w-full rounded-pill border border-line-strong bg-bg-2 pl-5 pr-16 text-sm sm:text-base text-text placeholder:text-text-faint transition-[border-color,box-shadow] duration-200 focus:border-amber focus:shadow-[0_0_0_3px_var(--amber-glow)] focus:outline-none"
             />
             <button
               type="submit"

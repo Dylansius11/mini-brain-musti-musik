@@ -104,7 +104,7 @@ export function UsulanPane({ onApprovedRules, resetSignal }: UsulanPaneProps) {
     '2026-12-15'
 
   return (
-    <section aria-labelledby="usulan-heading" className="space-y-5">
+    <section aria-labelledby="usulan-heading" className="min-w-0 space-y-5">
       <div>
         <h2 id="usulan-heading" className="text-[1.375rem] font-bold tracking-tight text-text m-0">
           Update dari Chat

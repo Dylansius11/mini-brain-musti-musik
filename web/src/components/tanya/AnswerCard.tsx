@@ -118,49 +118,43 @@ export function AnswerCard({ response, animate = true }: AnswerCardProps) {
 
         {/* Conflict Split View */}
         {answer.status === 'conflict' && answer.positions.length >= 2 && (
-          <div className="relative rounded-[16px] border border-st-conflict/30 bg-bg-2/70 p-4">
-            <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 relative">
-              {/* Vertical divider + pill on desktop */}
-              <div
-                aria-hidden="true"
-                className="hidden sm:flex flex-col items-center justify-center absolute inset-y-0 left-1/2 -translate-x-1/2 pointer-events-none"
-              >
-                <div className="w-px flex-1 bg-st-conflict/30" />
-                <span className="my-2 inline-flex items-center gap-1 rounded-pill border border-st-conflict/40 bg-bg-1 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-st-conflict">
-                  <Split className="w-3 h-3" strokeWidth={2} />
-                  bertentangan
-                </span>
-                <div className="w-px flex-1 bg-st-conflict/30" />
+          <div className="rounded-[16px] border border-st-conflict/30 bg-bg-2/70 p-4">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-5 items-stretch">
+              {/* Position 1 */}
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex items-center gap-2">
+                  <SourceKeyChip sourceId={answer.positions[0].source} asOf={as_of} />
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim">
+                    Posisi 1
+                  </span>
+                </div>
+                <blockquote className="m-0 text-sm text-text leading-relaxed border-l-2 border-st-conflict/45 pl-3">
+                  &ldquo;{answer.positions[0].says}&rdquo;
+                </blockquote>
               </div>
 
-              {answer.positions.map((pos, idx) => (
-                <div
-                  key={`${pos.source}-${idx}`}
-                  className={cn(
-                    'space-y-2.5',
-                    idx === 1 && 'pt-4 border-t border-st-conflict/25 sm:pt-0 sm:border-t-0 sm:pl-4',
-                    idx === 0 && 'sm:pr-4',
-                  )}
-                >
-                  {idx === 1 && (
-                    <div className="sm:hidden mb-2">
-                      <span className="inline-flex items-center gap-1 rounded-pill border border-st-conflict/40 bg-bg-1 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-st-conflict">
-                        <Split className="w-3 h-3" strokeWidth={2} />
-                        bertentangan
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <SourceKeyChip sourceId={pos.source} asOf={as_of} />
-                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim">
-                      Posisi {idx + 1}
-                    </span>
-                  </div>
-                  <blockquote className="m-0 text-sm text-text leading-relaxed border-l-2 border-st-conflict/45 pl-3">
-                    &ldquo;{pos.says}&rdquo;
-                  </blockquote>
+              {/* Dedicated middle divider column (horizontal on mobile, vertical on sm+) */}
+              <div className="flex sm:flex-col items-center justify-center gap-2">
+                <div className="h-px flex-1 sm:h-auto sm:w-px bg-st-conflict/30" />
+                <span className="inline-flex items-center gap-1 rounded-pill border border-st-conflict/40 bg-bg-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-st-conflict shrink-0">
+                  <Split className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                  bertentangan
+                </span>
+                <div className="h-px flex-1 sm:h-auto sm:w-px bg-st-conflict/30" />
+              </div>
+
+              {/* Position 2 */}
+              <div className="space-y-2.5 min-w-0">
+                <div className="flex items-center gap-2">
+                  <SourceKeyChip sourceId={answer.positions[1].source} asOf={as_of} />
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim">
+                    Posisi 2
+                  </span>
                 </div>
-              ))}
+                <blockquote className="m-0 text-sm text-text leading-relaxed border-l-2 border-st-conflict/45 pl-3">
+                  &ldquo;{answer.positions[1].says}&rdquo;
+                </blockquote>
+              </div>
             </div>
           </div>
         )}

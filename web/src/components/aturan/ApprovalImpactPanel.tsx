@@ -39,15 +39,17 @@ function ChangedComparisonCard({
 
       {/* Numeric count-up highlight (e.g., 20 -> 25 menit) */}
       {hasNumericDelta && (
-        <div className="flex items-center gap-3 rounded-[12px] border border-ok/30 bg-ok/10 px-3.5 py-2 font-mono text-xs tabular-nums">
-          <span className="text-text-dim line-through">{beforeNum} menit</span>
-          <span className="text-amber font-bold" aria-hidden="true">
-            -&gt;
-          </span>
-          <span className="text-base font-extrabold text-ok">
-            <CountUp from={beforeNum} to={afterNum} durationMs={280} /> menit
-          </span>
-          <span className="ml-auto text-[11px] text-text-dim">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] border border-ok/30 bg-ok/10 px-3.5 py-2 font-mono text-xs tabular-nums">
+          <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
+            <span className="text-text-dim line-through">{beforeNum} menit</span>
+            <span className="text-amber font-bold" aria-hidden="true">
+              -&gt;
+            </span>
+            <span className="text-base font-extrabold text-ok">
+              <CountUp from={beforeNum} to={afterNum} durationMs={280} /> menit
+            </span>
+          </div>
+          <span className="sm:ml-auto text-[11px] text-text-dim whitespace-nowrap">
             berlaku {formatDateId(effectiveFrom)}
           </span>
         </div>
@@ -123,9 +125,9 @@ function UnchangedCollapsedRow({ item }: { item: ReaskedImpactItem }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 min-h-[36px] text-left cursor-pointer"
+        className="flex w-full min-w-0 items-center justify-between gap-2 min-h-[36px] text-left cursor-pointer"
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-1 min-w-0 items-center gap-2">
           <Check className="w-4 h-4 text-ok shrink-0" strokeWidth={2} aria-hidden="true" />
           <span className="font-mono text-xs font-bold text-text-dim shrink-0">
             Q{item.question.id}

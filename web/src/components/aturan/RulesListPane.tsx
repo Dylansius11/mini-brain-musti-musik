@@ -68,7 +68,7 @@ export function RulesListPane({
   }
 
   return (
-    <section aria-labelledby="rules-list-heading" className="space-y-4">
+    <section aria-labelledby="rules-list-heading" className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="rules-list-heading" className="text-[1.375rem] font-bold tracking-tight text-text m-0">
