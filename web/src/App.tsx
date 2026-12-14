@@ -8,6 +8,7 @@ import { KitScreen } from './screens/KitScreen'
 import { TanyaScreen } from './screens/TanyaScreen'
 import { DataScreen } from './screens/DataScreen'
 import { AturanScreen } from './screens/AturanScreen'
+import { SkorScreen } from './screens/SkorScreen'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -106,11 +107,7 @@ function AppInner() {
           resetSignal={resetSignal}
         />
       ) : (
-        <section className="py-12">
-          <h1 className="text-[2rem] font-extrabold tracking-tight">
-            Halaman <span className="text-amber">{activeTab}</span>
-          </h1>
-        </section>
+        <SkorScreen />
       )}
     </AppShell>
   )
