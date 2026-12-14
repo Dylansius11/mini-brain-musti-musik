@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search, Filter } from 'lucide-react'
+import { Search, Filter, GitCompareArrows } from 'lucide-react'
 import type { StudentRecord } from '../../api/types'
 import { cn } from '../../lib/format'
 import { SourceKeyChip } from '../SourceKeyChip'
@@ -26,39 +26,63 @@ function isStatusChanged(rawStatus: string, cleanStatus: string): boolean {
 }
 
 function isPhoneChanged(rawPhone: string, cleanMasked: string): boolean {
-  // Raw phone in CSV had +62, spaces, hyphens, etc. Masked format differs when punctuation/length changed
   return rawPhone !== cleanMasked && /[+\-\s]/.test(rawPhone)
 }
 
-function ChangedCell({
-  value,
+function rowHasAnyChange(row: StudentRecord): boolean {
+  return (
+    row.raw.teacher !== row.teacher ||
+    isStatusChanged(row.raw.status, row.status) ||
+    row.raw.join !== row.join ||
+    isPhoneChanged(row.raw.phone, row.phone_masked)
+  )
+}
+
+function InlineDiffCell({
+  cleanValue,
   rawValue,
   changed,
+  ruleName,
   mono = false,
 }: {
-  value: string
+  cleanValue: string
   rawValue: string
   changed: boolean
+  ruleName: string
   mono?: boolean
 }) {
   if (!changed) {
     return (
       <span className={cn(mono && 'font-mono text-xs tabular-nums', 'text-text')}>
-        {value}
+        {cleanValue}
       </span>
     )
   }
 
   return (
-    <Tooltip content={`Asli: ${rawValue} -> ${value}`}>
+    <Tooltip
+      content={
+        <div className="space-y-1">
+          <p className="font-bold text-amber m-0">{ruleName}</p>
+          <p className="font-mono text-[11px] m-0">
+            <span className="line-through text-text-faint">{rawValue}</span>{' '}
+            <span className="text-text-dim">-&gt;</span>{' '}
+            <span className="text-text font-semibold">{cleanValue}</span>
+          </p>
+        </div>
+      }
+    >
       <span
         tabIndex={0}
         className={cn(
-          'inline-block border-b border-dashed border-amber pb-[1px] text-text cursor-help',
+          'inline-flex flex-wrap items-baseline gap-1.5 cursor-help',
           mono && 'font-mono text-xs tabular-nums',
         )}
       >
-        {value}
+        <span className="line-through text-text-faint text-[11px]">{rawValue}</span>
+        <span className="rounded bg-amber/15 px-1.5 py-0.5 font-semibold text-amber">
+          {cleanValue}
+        </span>
       </span>
     </Tooltip>
   )
@@ -66,25 +90,37 @@ function ChangedCell({
 
 interface StudentsSectionProps {
   rows: StudentRecord[]
+  compareIds: [string, string]
+  onPickCompare: (studentId: string) => void
 }
 
-export function StudentsSection({ rows }: StudentsSectionProps) {
+export function StudentsSection({
+  rows,
+  compareIds,
+  onPickCompare,
+}: StudentsSectionProps) {
   const [search, setSearch] = useState('')
   const [teacherFilter, setTeacherFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [changedOnly, setChangedOnly] = useState(false)
   const [flaggedOnly, setFlaggedOnly] = useState(false)
   const [mobileView, setMobileView] = useState<'clean' | 'raw'>('clean')
 
   const teachers = useMemo(() => {
-    const unique = Array.from(new Set(rows.map((r) => r.teacher)))
-    return unique.sort()
+    return Array.from(new Set(rows.map((r) => r.teacher))).sort()
   }, [rows])
+
+  const changedCount = useMemo(
+    () => rows.filter((r) => rowHasAnyChange(r)).length,
+    [rows],
+  )
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return rows.filter((r) => {
       if (teacherFilter !== 'all' && r.teacher !== teacherFilter) return false
       if (statusFilter !== 'all' && r.status !== statusFilter) return false
+      if (changedOnly && !rowHasAnyChange(r)) return false
       if (flaggedOnly && r.flags.length === 0) return false
       if (q) {
         const hay = `${r.id} ${r.name} ${r.teacher} ${r.raw.teacher} ${r.phone_masked}`.toLowerCase()
@@ -92,17 +128,17 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
       }
       return true
     })
-  }, [rows, search, teacherFilter, statusFilter, flaggedOnly])
+  }, [rows, search, teacherFilter, statusFilter, changedOnly, flaggedOnly])
 
   return (
     <section aria-labelledby="students-heading" className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 id="students-heading" className="text-[1.375rem] font-bold tracking-tight text-text m-0">
-            Data Murid: Mentah vs Bersih
+          <h2 id="students-heading" className="text-lg font-bold tracking-tight text-text m-0">
+            Tabel Murid: Mentah vs Bersih
           </h2>
-          <p className="mt-1 text-sm text-text-dim m-0">
-            Setiap baris mentah disejajarkan dengan hasil pembersihan. Garis bawah amber menandakan nilai yang dinormalisasi.
+          <p className="mt-1 text-xs sm:text-sm text-text-dim m-0">
+            Sel yang diubah pembersih ditandai langsung (lama dicoret, baru disorot amber). Arahkan kursor untuk melihat aturan pembersihan yang aktif.
           </p>
         </div>
 
@@ -110,7 +146,7 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
         <div
           role="tablist"
           aria-label="Pilih tampilan data murid"
-          className="lg:hidden inline-flex rounded-pill border border-line-strong bg-bg-2 p-1 self-start"
+          className="xl:hidden inline-flex rounded-pill border border-line-strong bg-bg-2 p-1 self-start"
         >
           <button
             type="button"
@@ -141,7 +177,7 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
 
       {/* Filters bar */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
+        <div className="relative flex-1 min-w-[200px] max-w-[300px]">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-faint"
             strokeWidth={1.75}
@@ -151,8 +187,8 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau ID murid..."
-            aria-label="Cari nama atau ID murid"
+            placeholder="Cari nama, guru, atau ID..."
+            aria-label="Cari nama, guru, atau ID murid"
             className="h-11 w-full rounded-pill border border-line-strong bg-bg-2 pl-10 pr-4 text-sm text-text placeholder:text-text-faint focus:border-amber focus:outline-none"
           />
         </div>
@@ -185,17 +221,31 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
 
         <button
           type="button"
+          onClick={() => setChangedOnly((v) => !v)}
+          aria-pressed={changedOnly}
+          className={cn(
+            'inline-flex items-center gap-1.5 min-h-[44px] rounded-pill border px-3.5 text-xs font-semibold transition-colors cursor-pointer',
+            changedOnly
+              ? 'border-amber/55 bg-amber/15 text-amber'
+              : 'border-line-strong bg-bg-2 text-text-dim hover:text-text',
+          )}
+        >
+          Hanya yang berubah ({changedCount})
+        </button>
+
+        <button
+          type="button"
           onClick={() => setFlaggedOnly((v) => !v)}
           aria-pressed={flaggedOnly}
           className={cn(
             'inline-flex items-center gap-1.5 min-h-[44px] rounded-pill border px-3.5 text-xs font-semibold transition-colors cursor-pointer',
             flaggedOnly
-              ? 'border-amber/50 bg-amber/15 text-amber'
+              ? 'border-st-conflict/50 bg-st-conflict/14 text-st-conflict'
               : 'border-line-strong bg-bg-2 text-text-dim hover:text-text',
           )}
         >
           <Filter className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-          Hanya temuan ({rows.filter((r) => r.flags.length > 0).length})
+          Temuan ({rows.filter((r) => r.flags.length > 0).length})
         </button>
 
         <span className="ml-auto text-xs font-mono text-text-dim tabular-nums">
@@ -203,14 +253,14 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
         </span>
       </div>
 
-      {/* Desktop Side-by-Side Table */}
-      <Card className="hidden lg:block p-0 overflow-hidden">
+      {/* Desktop Side-by-Side RAW | CLEAN Table */}
+      <Card className="hidden xl:block p-0 overflow-hidden">
         <div className="overflow-x-auto scroll-x-hint">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-line bg-bg-2/70">
                 <th
-                  colSpan={5}
+                  colSpan={4}
                   className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim border-r border-line-strong"
                 >
                   Data Mentah (CSV)
@@ -219,22 +269,21 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                   colSpan={7}
                   className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-amber"
                 >
-                  Data Bersih (Dipakai Sistem)
+                  Data Bersih + Diff Perubahan
                 </th>
               </tr>
               <tr className="border-b border-line bg-bg-1 text-[11px] font-bold uppercase tracking-[0.06em] text-text-dim">
                 <th className="px-3 py-2.5">Nama</th>
                 <th className="px-3 py-2.5">No WA</th>
                 <th className="px-3 py-2.5">Guru</th>
-                <th className="px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5 border-r border-line-strong">Join</th>
                 <th className="px-3 py-2.5">ID</th>
-                <th className="px-3 py-2.5">Nama</th>
-                <th className="px-3 py-2.5">No WA</th>
+                <th className="px-3 py-2.5">No WA (K19)</th>
                 <th className="px-3 py-2.5">Guru</th>
                 <th className="px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5 text-right">Sesi</th>
                 <th className="px-3 py-2.5">Join & Temuan</th>
+                <th className="px-3 py-2.5 text-right">Banding</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -244,11 +293,15 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                 const statusChanged = isStatusChanged(row.raw.status, row.status)
                 const joinChanged = row.raw.join !== row.join
                 const phoneChanged = isPhoneChanged(row.raw.phone, row.phone_masked)
+                const inCompare = compareIds.includes(row.id)
 
                 return (
                   <tr
                     key={row.id}
-                    className="hover:bg-bg-3/50 transition-colors align-top"
+                    className={cn(
+                      'transition-colors align-top',
+                      inCompare ? 'bg-amber/[0.05]' : 'hover:bg-bg-3/45',
+                    )}
                   >
                     {/* Raw columns */}
                     <td className="px-3 py-3 text-text-dim whitespace-nowrap">
@@ -260,40 +313,37 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                     <td className="px-3 py-3 text-text-dim whitespace-nowrap">
                       {row.raw.teacher}
                     </td>
-                    <td className="px-3 py-3 text-text-dim whitespace-nowrap">
-                      {row.raw.status}
-                    </td>
                     <td className="px-3 py-3 font-mono text-[11px] text-text-dim whitespace-nowrap border-r border-line-strong tabular-nums">
                       {row.raw.join}
                     </td>
 
-                    {/* Clean columns */}
+                    {/* Clean columns with inline cell diffs + rule tooltips */}
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <SourceKeyChip sourceId={row.id} />
                     </td>
-                    <td className="px-3 py-3 font-semibold text-text whitespace-nowrap">
-                      {row.name}
-                    </td>
                     <td className="px-3 py-3 whitespace-nowrap">
-                      <ChangedCell
-                        value={row.phone_masked}
+                      <InlineDiffCell
+                        cleanValue={row.phone_masked}
                         rawValue={row.raw.phone}
                         changed={phoneChanged}
+                        ruleName="Normalisasi nomor HP -> format 08... (disamarkan K19)"
                         mono
                       />
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
-                      <ChangedCell
-                        value={row.teacher}
+                      <InlineDiffCell
+                        cleanValue={row.teacher}
                         rawValue={row.raw.teacher}
                         changed={teacherChanged}
+                        ruleName="Alias guru dinormalisasi dari teachers.yaml"
                       />
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
-                      <ChangedCell
-                        value={statusLabel}
+                      <InlineDiffCell
+                        cleanValue={statusLabel}
                         rawValue={row.raw.status}
                         changed={statusChanged}
+                        ruleName="Normalisasi ejaan & kapital status murid"
                       />
                     </td>
                     <td className="px-3 py-3 font-mono font-bold text-right tabular-nums text-text">
@@ -301,10 +351,11 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <ChangedCell
-                          value={row.join}
+                        <InlineDiffCell
+                          cleanValue={row.join}
                           rawValue={row.raw.join}
                           changed={joinChanged}
+                          ruleName="Normalisasi format tanggal -> ISO YYYY-MM-DD"
                           mono
                         />
                         {row.flags.map((flag) => {
@@ -317,6 +368,22 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                         })}
                       </div>
                     </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onPickCompare(row.id)}
+                        aria-pressed={inCompare}
+                        className={cn(
+                          'inline-flex items-center gap-1 min-h-[30px] rounded-pill border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                          inCompare
+                            ? 'border-amber/60 bg-amber/15 text-amber'
+                            : 'border-line bg-bg-2 text-text-dim hover:text-text hover:border-line-strong',
+                        )}
+                      >
+                        <GitCompareArrows className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                        {inCompare ? 'Dipilih' : 'Banding'}
+                      </button>
+                    </td>
                   </tr>
                 )
               })}
@@ -326,13 +393,18 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
       </Card>
 
       {/* Mobile / Tablet Card List */}
-      <div className="lg:hidden space-y-3">
+      <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
         {filtered.map((row) => {
           const statusLabel = STATUS_LABEL[row.status] ?? row.status
           const isClean = mobileView === 'clean'
+          const inCompare = compareIds.includes(row.id)
 
           return (
-            <Card key={row.id} className="p-4 space-y-3">
+            <Card
+              key={row.id}
+              accent={inCompare ? 'amber' : 'none'}
+              className="p-4 space-y-3"
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <SourceKeyChip sourceId={row.id} />
@@ -340,27 +412,30 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                     {isClean ? row.name : row.raw.name}
                   </span>
                 </div>
-                <Pill
-                  tone={
-                    row.status === 'active'
-                      ? 'ok'
-                      : row.status === 'paused'
-                        ? 'amber'
-                        : 'dim'
-                  }
-                >
-                  {isClean ? statusLabel : row.raw.status}
-                </Pill>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Pill
+                    tone={
+                      row.status === 'active'
+                        ? 'ok'
+                        : row.status === 'paused'
+                          ? 'amber'
+                          : 'dim'
+                    }
+                  >
+                    {isClean ? statusLabel : row.raw.status}
+                  </Pill>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                 <div>
                   <span className="block text-[11px] text-text-dim">Guru</span>
                   {isClean ? (
-                    <ChangedCell
-                      value={row.teacher}
+                    <InlineDiffCell
+                      cleanValue={row.teacher}
                       rawValue={row.raw.teacher}
                       changed={row.raw.teacher !== row.teacher}
+                      ruleName="Alias guru dinormalisasi dari teachers.yaml"
                     />
                   ) : (
                     <span className="text-text-dim">{row.raw.teacher}</span>
@@ -375,10 +450,11 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                 <div>
                   <span className="block text-[11px] text-text-dim">Tanggal gabung</span>
                   {isClean ? (
-                    <ChangedCell
-                      value={row.join}
+                    <InlineDiffCell
+                      cleanValue={row.join}
                       rawValue={row.raw.join}
                       changed={row.raw.join !== row.join}
+                      ruleName="Normalisasi format tanggal -> ISO YYYY-MM-DD"
                       mono
                     />
                   ) : (
@@ -393,8 +469,8 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                 </div>
               </div>
 
-              {row.flags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-line">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                <div className="flex flex-wrap gap-1.5">
                   {row.flags.map((flag) => {
                     const meta = FLAG_META[flag] ?? { label: flag, tone: 'amber' as const }
                     return (
@@ -404,7 +480,21 @@ export function StudentsSection({ rows }: StudentsSectionProps) {
                     )
                   })}
                 </div>
-              )}
+
+                <button
+                  type="button"
+                  onClick={() => onPickCompare(row.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1 min-h-[36px] rounded-pill border px-3 text-xs font-semibold cursor-pointer',
+                    inCompare
+                      ? 'border-amber/60 bg-amber/15 text-amber'
+                      : 'border-line-strong bg-bg-2 text-text-dim hover:text-text',
+                  )}
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  {inCompare ? 'Di panel banding' : 'Bandingkan'}
+                </button>
+              </div>
             </Card>
           )
         })}

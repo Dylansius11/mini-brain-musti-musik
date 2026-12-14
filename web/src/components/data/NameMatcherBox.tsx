@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Search, AlertCircle, Phone, GraduationCap } from 'lucide-react'
+import { Search, AlertCircle, Phone, GraduationCap, GitCompareArrows } from 'lucide-react'
 import { api } from '../../api/client'
 import type {
   CompactStudent,
@@ -24,6 +24,12 @@ const STATUS_LABEL: Record<string, string> = {
   active: 'Aktif',
   paused: 'Cuti',
   stopped: 'Berhenti',
+}
+
+const REASON_LABELS: Record<string, string> = {
+  exact: 'sama persis',
+  token_match: 'cocok kata penuh',
+  fuzzy: 'mirip ejaan',
 }
 
 function buildNameResultSentence(res: NameMatchByNameResponse): string {
@@ -54,6 +60,13 @@ function CandidateBar({
 }) {
   const pct = Math.max(4, Math.min(100, Math.round(candidate.score * 100)))
   const isMatch = label === 'cocok'
+  const reasonLabel = candidate.reason
+    ? (REASON_LABELS[candidate.reason] ?? candidate.reason)
+    : candidate.score === 1
+      ? 'sama persis'
+      : candidate.score >= 0.85
+        ? 'cocok kata penuh'
+        : 'mirip ejaan'
 
   return (
     <div className="space-y-1.5 rounded-[12px] border border-line bg-bg-2/60 p-3">
@@ -64,14 +77,14 @@ function CandidateBar({
             <span className="text-sm font-bold text-text block truncate">
               {candidate.name}
             </span>
-            {candidate.teacher && (
-              <span className="text-xs text-text-dim">
-                {candidate.teacher}
-                {candidate.sessions_left !== undefined
-                  ? ` · sisa ${candidate.sessions_left} sesi`
-                  : ''}
-              </span>
-            )}
+            <span className="text-xs text-text-dim">
+              {candidate.teacher ?? ''}
+              {candidate.sessions_left !== undefined
+                ? ` · sisa ${candidate.sessions_left} sesi`
+                : ''}
+              {' · '}
+              <span className="text-text-faint">{reasonLabel}</span>
+            </span>
           </div>
         </div>
 
@@ -136,16 +149,43 @@ function StudentMatchRow({ student }: { student: CompactStudent }) {
   )
 }
 
-export function NameMatcherBox() {
+interface NameMatcherBoxProps {
+  onComparePair?: (leftId: string, rightId: string) => void
+  onQueryResult?: (query: string, scores: Record<string, NameMatchCandidate>) => void
+}
+
+export function NameMatcherBox({ onComparePair, onQueryResult }: NameMatcherBoxProps) {
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<NameMatchResponse | null>(null)
 
   const matchMutation = useMutation({
     mutationFn: (name: string) => api.matchName(name),
-    onSuccess: (data) => setResult(data),
+    onSuccess: (data, variables) => {
+      setResult(data)
+      if (data.kind !== 'phone' && data.kind !== 'teacher') {
+        const scoreMap: Record<string, NameMatchCandidate> = {}
+        for (const c of [...data.matches, ...data.near]) {
+          scoreMap[c.id] = c
+        }
+        onQueryResult?.(variables, scoreMap)
+      } else {
+        onQueryResult?.(variables, {})
+      }
+    },
   })
 
-  const runMatch = (text: string) => {
+  // Live debounced re-ranking when user edits the query
+  useEffect(() => {
+    const trimmed = query.trim()
+    if (!trimmed) return
+    const timer = window.setTimeout(() => {
+      matchMutation.mutate(trimmed)
+    }, 220)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query])
+
+  const runImmediate = (text: string) => {
     const trimmed = text.trim()
     if (!trimmed) return
     setQuery(trimmed)
@@ -154,17 +194,22 @@ export function NameMatcherBox() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    runMatch(query)
+    runImmediate(query)
   }
+
+  const topTwoNameIds =
+    result && result.kind !== 'phone' && result.kind !== 'teacher'
+      ? [...result.matches, ...result.near].slice(0, 2).map((c) => c.id)
+      : []
 
   return (
     <Card className="space-y-4">
       <div>
-        <h2 className="text-[1.375rem] font-bold tracking-tight text-text m-0">
-          Coba cocokkan nama
+        <h2 className="text-lg font-bold tracking-tight text-text m-0">
+          Uji pencocokan langsung
         </h2>
-        <p className="mt-1 text-sm text-text-dim m-0">
-          Uji langsung mesin pencocokan deterministik untuk nama murid, nomor HP, atau ejaan guru sebelum hasil diberikan ke model AI.
+        <p className="mt-1 text-xs sm:text-sm text-text-dim m-0">
+          Ketik atau ubah kueri di bawah untuk melihat kandidat berubah peringkat secara langsung (nama, nomor HP, atau ejaan guru).
         </p>
       </div>
 
@@ -197,7 +242,7 @@ export function NameMatcherBox() {
           <button
             key={preset}
             type="button"
-            onClick={() => runMatch(preset)}
+            onClick={() => runImmediate(preset)}
             className={cn(
               'min-h-[38px] rounded-pill border px-3 text-xs font-mono font-semibold transition-colors cursor-pointer active:scale-[0.97]',
               query === preset
@@ -282,18 +327,31 @@ export function NameMatcherBox() {
 
       {result && result.kind !== 'phone' && result.kind !== 'teacher' && (
         <div className="space-y-3 pt-2 border-t border-line">
-          <p
-            className={cn(
-              'text-sm font-bold m-0',
-              result.ambiguous
-                ? 'text-st-ambiguous'
-                : result.no_match
-                  ? 'text-text-dim'
-                  : 'text-amber',
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              className={cn(
+                'text-sm font-bold m-0',
+                result.ambiguous
+                  ? 'text-st-ambiguous'
+                  : result.no_match
+                    ? 'text-text-dim'
+                    : 'text-amber',
+              )}
+            >
+              {buildNameResultSentence(result)}
+            </p>
+
+            {topTwoNameIds.length === 2 && onComparePair && (
+              <button
+                type="button"
+                onClick={() => onComparePair(topTwoNameIds[0], topTwoNameIds[1])}
+                className="inline-flex items-center gap-1.5 min-h-[34px] rounded-pill border border-amber/45 bg-amber/12 px-3 text-xs font-bold text-amber hover:bg-amber/20 transition-colors cursor-pointer"
+              >
+                <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Bandingkan {topTwoNameIds[0]} vs {topTwoNameIds[1]}
+              </button>
             )}
-          >
-            {buildNameResultSentence(result)}
-          </p>
+          </div>
 
           <div className="space-y-2">
             {result.matches.map((c) => (

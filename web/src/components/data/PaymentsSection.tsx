@@ -1,9 +1,16 @@
 import { useState } from 'react'
-import { Check, HelpCircle, GitBranch, AlertTriangle, ChevronDown } from 'lucide-react'
+import {
+  Check,
+  HelpCircle,
+  GitBranch,
+  AlertTriangle,
+  ChevronDown,
+  GitCompareArrows,
+} from 'lucide-react'
 import type { PaymentMatchClass, PaymentRecord } from '../../api/types'
 import { cn, formatDateId, formatRupiah } from '../../lib/format'
 import { SourceKeyChip } from '../SourceKeyChip'
-import { Card, Pill } from '../ui/Primitives'
+import { Button, Card, Pill } from '../ui/Primitives'
 
 const MATCH_BADGE: Record<
   PaymentMatchClass,
@@ -17,24 +24,110 @@ const MATCH_BADGE: Record<
 
 interface PaymentsSectionProps {
   rows: PaymentRecord[]
+  onCompareCherryTrio?: () => void
 }
 
-export function PaymentsSection({ rows }: PaymentsSectionProps) {
-  // Default open P01 (ambiguous) so the founder sees its match reasons immediately
+export function PaymentsSection({ rows, onCompareCherryTrio }: PaymentsSectionProps) {
   const [expandedId, setExpandedId] = useState<string | null>('P01')
+  const p01 = rows.find((r) => r.id === 'P01')
 
   const toggleRow = (id: string) => {
     setExpandedId((cur) => (cur === id ? null : id))
   }
 
   return (
-    <section aria-labelledby="payments-heading" className="space-y-4">
+    <section aria-labelledby="payments-heading" className="space-y-6">
+      {/* Linked Trio Spotlight: P01 <-> M21 Cherry Wijaya vs M08 Cherry (Q18) */}
+      {p01 && p01.match === 'ambiguous' && p01.candidates.length >= 2 && (
+        <Card accent="conflict" className="bg-st-conflict/[0.04] space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Pill tone="conflict">
+                  <GitBranch className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                  Trio Ambigu (Q18)
+                </Pill>
+                <span className="text-xs font-mono text-text-dim">
+                  P01 · M21 · M08
+                </span>
+              </div>
+              <h3 className="mt-2 text-base font-bold text-text m-0">
+                Satu transfer Cherry, dua murid berbeda
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm text-text-dim m-0 max-w-[68ch]">
+                Selisih skor M21 (78%) dan M08 (74%) di bawah batas 15%, jadi pembayaran P01 tidak dipasang otomatis ke salah satunya.
+              </p>
+            </div>
+
+            {onCompareCherryTrio && (
+              <Button variant="secondary" size="sm" onClick={onCompareCherryTrio}>
+                <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Bandingkan M08 vs M21
+              </Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] gap-4 items-center">
+            {/* Payment Node */}
+            <div className="rounded-[12px] border border-amber/40 bg-bg-1 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <SourceKeyChip sourceId={p01.id} />
+                <span className="font-mono text-sm font-extrabold text-amber tabular-nums">
+                  {formatRupiah(p01.amount)}
+                </span>
+              </div>
+              <p className="text-sm font-bold text-text m-0">{p01.payer}</p>
+              <p className="text-xs font-mono text-text-dim m-0">
+                Berita: &ldquo;{p01.note}&rdquo; · {formatDateId(p01.date)}
+              </p>
+            </div>
+
+            {/* Connector */}
+            <div
+              className="hidden lg:flex flex-col items-center justify-center px-1 text-st-conflict"
+              aria-hidden="true"
+            >
+              <div className="w-8 h-px bg-st-conflict/50" />
+              <span className="my-1 font-mono text-[10px] font-bold uppercase tracking-wider">
+                atau
+              </span>
+              <div className="w-8 h-px bg-st-conflict/50" />
+            </div>
+
+            {/* Two Student Candidate Nodes */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {p01.candidates.map((cand) => (
+                <div
+                  key={cand.student_id}
+                  className="rounded-[12px] border border-st-conflict/35 bg-bg-1 p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <SourceKeyChip sourceId={cand.student_id} />
+                    <span className="font-mono text-xs font-bold text-st-conflict tabular-nums">
+                      skor {Math.round(cand.score * 100)}%
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold text-text m-0">
+                    {cand.student_id === 'M21' ? 'Cherry Wijaya (Kak Rina)' : 'Cherry (Kak Mega)'}
+                  </p>
+                  <ul className="m-0 pl-4 text-[11px] text-text-dim space-y-0.5">
+                    {cand.reasons.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      )}
+
       <div>
-        <h2 id="payments-heading" className="text-[1.375rem] font-bold tracking-tight text-text m-0">
+        <h2 id="payments-heading" className="text-lg font-bold tracking-tight text-text m-0">
           Pembayaran Desember
         </h2>
-        <p className="mt-1 text-sm text-text-dim m-0">
-          Setiap transfer dicocokkan lewat pengirim dan berita, bukan lewat nominal. Baris ambigu ditandai jelas agar tidak ditebak.
+        <p className="mt-1 text-xs sm:text-sm text-text-dim m-0">
+          Setiap transfer dicocokkan lewat pengirim dan berita, bukan lewat nominal. Nominal tidak pernah dipakai menebak harga paket.
         </p>
       </div>
 
@@ -64,9 +157,7 @@ export function PaymentsSection({ rows }: PaymentsSectionProps) {
                     key={p.id}
                     className={cn(
                       'transition-colors align-top',
-                      isAmbiguous
-                        ? 'bg-st-conflict/8 border-l-[3px] border-l-st-conflict'
-                        : 'hover:bg-bg-3/40',
+                      isAmbiguous ? 'bg-st-conflict/[0.06]' : 'hover:bg-bg-3/40',
                     )}
                   >
                     <td className="px-4 py-3.5 whitespace-nowrap">
@@ -159,10 +250,7 @@ export function PaymentsSection({ rows }: PaymentsSectionProps) {
             <Card
               key={p.id}
               accent={isAmbiguous ? 'conflict' : 'none'}
-              className={cn(
-                'p-4 space-y-3',
-                isAmbiguous && 'bg-st-conflict/8 border-l-[3px] border-l-st-conflict',
-              )}
+              className={cn('p-4 space-y-3', isAmbiguous && 'bg-st-conflict/[0.05]')}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
