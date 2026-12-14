@@ -94,8 +94,8 @@ class Answer(BaseModel):
     def _check_semantics(self) -> Answer:
         if self.status == "answered" and len(self.sources) == 0:
             raise ValueError("status='answered' requires at least one supporting id in sources")
-        if self.status != "answered" and self.verdict is not None:
-            raise ValueError("verdict must be null when status is not 'answered'")
+        if self.status != "answered":
+            self.verdict = None
         if self.status == "conflict" and len(self.positions) < 2:
             raise ValueError("status='conflict' requires at least 2 entries in positions")
         if self.status == "ambiguous" and len(self.candidates) < 2:

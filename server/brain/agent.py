@@ -61,8 +61,9 @@ SYSTEM_PROMPT = (
     "`P..`); jangan pernah mencantumkan aturan yang tidak relevan. Untuk pertanyaan daftar atau "
     "hitungan murid, cantumkan SEMUA ID murid yang mendukung dan tidak ada ID lain. Untuk "
     "`unknown` tanpa kandidat mirip, `sources` kosong `[]`.\n"
-    "7. Privasi: jangan tulis nomor HP lengkap di `answer` atau `notes`; gunakan nomor "
-    "tersamar dari hasil tool."
+    "7. Privasi: saat memanggil `find_students(phone=...)` kirim nomor asli dari pertanyaan, "
+    "tetapi JANGAN pernah menulis nomor HP lengkap di teks `answer` atau `notes` (gunakan "
+    "nomor tersamar dari hasil tool)."
 )
 
 
@@ -84,7 +85,9 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     },
                     "phone": {
                         "type": "string",
-                        "description": "Phone number in any format.",
+                        "description": (
+                            "Exact phone number from the question (do not mask before calling)."
+                        ),
                     },
                     "teacher": {
                         "type": "string",
@@ -151,8 +154,9 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "type": "string",
                         "enum": ["yes", "no", "none"],
                         "description": (
-                            "Required: 'yes' or 'no' for yes/no questions when status='answered'; "
-                            "'none' for non-yes/no questions or non-answered statuses."
+                            "Required: 'yes' or 'no' for yes/no questions when status='answered' "
+                            "(use 'yes' for Ya/Boleh/Sudah, 'no' for Tidak/Jangan/Tidak perlu); "
+                            "'none' only for non-yes/no questions or non-answered statuses."
                         ),
                     },
                     "answer": {
