@@ -1,0 +1,38 @@
+# The ONLY place a model is named. Swap models by editing one `model:` line.
+# Knowledge (rules, data) lives in data/, never in a prompt tied to a model.
+provider:
+  base_url: https://api.groq.com/openai/v1
+  api_key_env: GROQ_API_KEY
+  fallback_key_env: GROQ_API_KEY_FALLBACK   # rotated on 429 / daily-cap
+
+# Which profile the app (chat UI) uses.
+default: strong
+
+profiles:
+  strong:
+    label: GPT-OSS 120B
+    model: openai/gpt-oss-120b
+    reasoning_effort: low        # gpt-oss only; keeps tokens under the 8k TPM free cap
+    temperature: 0.2
+    max_completion_tokens: 1500
+    price_usd_per_m: { input: 0.33, output: 0.71 }   # Groq list price, checked 2026-12-14
+  alt:
+    label: Qwen 3.8 27B
+    model: qwen/qwen3.8-27b
+    temperature: 0.2
+    max_completion_tokens: 1500
+    price_usd_per_m: { input: 0.80, output: 4.00 }   # Groq list price, checked 2026-12-14
+  cheap:
+    label: GPT-OSS 20B
+    model: openai/gpt-oss-20b
+    reasoning_effort: low
+    temperature: 0.2
+    max_completion_tokens: 1500
+    price_usd_per_m: { input: 0.17, output: 0.36 }   # Groq list price, checked 2026-12-14
+
+# Models compared by `eval` (3 runs each). `cheap` is an optional third row.
+eval_profiles: [strong, alt, cheap]
+eval_runs: 3
+
+# Cost is reported as if paid at list price. The free tier is what we actually use.
+usd_idr: 16500

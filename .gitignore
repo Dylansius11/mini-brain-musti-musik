@@ -1,0 +1,27 @@
+# secrets and scratch (never commit)
+.env
+.env.*
+!.env.example
+.scratch/
+
+# runtime state: proposals, approved rule versions, eval run logs, request logs
+data/state/*
+!data/state/.gitkeep
+eval/runs/
+*.log
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# web
+node_modules/
+web/dist/
+.vite/
+
+# os / editor
+.DS_Store
+Thumbs.db
