@@ -6,6 +6,7 @@ import { AppShell, type NavTab } from './components/layout/AppShell'
 import { TooltipProvider } from './components/ui/Overlay'
 import { KitScreen } from './screens/KitScreen'
 import { TanyaScreen } from './screens/TanyaScreen'
+import { DataScreen } from './screens/DataScreen'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -94,6 +95,8 @@ function AppInner() {
           onAsOfChange={setAsOf}
           resetSignal={resetSignal}
         />
+      ) : activeTab === 'data' ? (
+        <DataScreen />
       ) : (
         <section className="py-12">
           <h1 className="text-[2rem] font-extrabold tracking-tight">
