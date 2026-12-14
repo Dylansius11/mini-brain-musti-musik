@@ -287,3 +287,113 @@ def test_approve_reject_and_reset_api_flow(tmp_path: Path) -> None:
         assert reset.status_code == 200
         assert not (tmp_path / "rules.overlay.yaml").exists()
         assert client.get("/api/proposals").json() == {"proposals": []}
+
+
+def test_extraction_deduplicates_and_recreates_rejected(tmp_path: Path) -> None:
+    cfg = load_config()
+    text = "Free trial berlangsung 25 menit."
+    lines = [
+        {
+            "kind": "proposal",
+            "time": "09.52",
+            "op": "amend",
+            "rule_id": "K06",
+            "new_text": text,
+        },
+        {
+            "kind": "proposal",
+            "time": "10.10",
+            "op": "set_status",
+            "rule_id": "K09",
+            "new_status": "on_hold",
+        },
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["temperature"] == 0
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"role": "assistant", "content": json.dumps({"lines": lines})}}
+                ],
+            },
+        )
+
+    llm = ModelClient(
+        cfg, transport=httpx.MockTransport(handler), keys=[("GROQ_API_KEY", "test-key")]
+    )
+    app = create_app(cfg, llm=llm, state_store=FileStore(tmp_path))
+    service = app.state.brain.proposals
+    chat = "09.52 Head Sales: Ubah trial.\n10.10 Head Sales: Tahan aturan."
+    with TestClient(app) as client:
+        first = client.post("/api/proposals/extract", json={"chat": chat}).json()["proposals"]
+        assert [p["id"] for p in first] == ["p_01", "p_02"]
+        assert [p["already_known"] for p in first] == [False, False]
+
+        lines[0]["new_text"] = "Free  trial berlangsung\n25 menit."
+        second = client.post("/api/proposals/extract", json={"chat": chat}).json()["proposals"]
+        assert [p["id"] for p in second] == ["p_01", "p_02"]
+        assert all(p["already_known"] for p in second)
+        inbox = client.get("/api/proposals").json()["proposals"]
+        assert len(inbox) == 2
+        assert all("already_known" not in p for p in inbox)
+
+        rejected = client.post(
+            "/api/proposals/p_01/reject",
+            json={"decided_by": "Head Sales", "reason": "Tunggu konfirmasi"},
+        )
+        assert rejected.status_code == 200
+        third = client.post("/api/proposals/extract", json={"chat": chat}).json()["proposals"]
+        assert [p["id"] for p in third] == ["p_03", "p_02"]
+        assert [p["already_known"] for p in third] == [False, True]
+
+        monkey_proposals = service.store.load_all()
+        monkey_proposals[2]["status"] = "approved"
+        service.store.save_all(monkey_proposals)
+        service.rules_store.append_version(
+            "K06", effective_from=cfg.today, status="active", text=text
+        )
+        fourth = client.post("/api/proposals/extract", json={"chat": chat}).json()["proposals"]
+        assert [p["id"] for p in fourth] == ["p_03", "p_02"]
+        assert all(p["already_known"] for p in fourth)
+        assert len(service.store.load_all()) == 3
+
+
+def test_extraction_deduplicates_within_response(tmp_path: Path) -> None:
+    cfg = load_config()
+    line = {
+        "kind": "proposal",
+        "time": "09.52",
+        "op": "amend",
+        "rule_id": "K06",
+        "new_text": "Free trial berlangsung 25 menit.",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": json.dumps({"lines": [line, line]}),
+                        }
+                    }
+                ]
+            },
+        )
+
+    llm = ModelClient(
+        cfg, transport=httpx.MockTransport(handler), keys=[("GROQ_API_KEY", "test-key")]
+    )
+    app = create_app(cfg, llm=llm, state_store=FileStore(tmp_path))
+    with TestClient(app) as client:
+        result = client.post(
+            "/api/proposals/extract", json={"chat": "09.52 Head Sales: Ubah trial."}
+        ).json()["proposals"]
+        assert [p["id"] for p in result] == ["p_01", "p_01"]
+        assert [p["already_known"] for p in result] == [False, True]
+        assert len(client.get("/api/proposals").json()["proposals"]) == 1

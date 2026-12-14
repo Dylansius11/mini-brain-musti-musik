@@ -9,3 +9,6 @@ Both actions check the named person's domain authority; `add` requires `*`. Unau
 `GET /api/proposals` returns `{"proposals": [...]}`, optionally filtered by `status`. Each extracted proposal includes `id`, `status`, `op`, `rule_id`, `proposer`, `evidence` (`time`, `quote`), `rationale`, `authority_ok`, `effective_from`, `new_status`, `new_text`, `created_at`, `decided_by`, `decided_at`, `reason`, and `diff`. Rejections also retain `rejection_reason`. Proposals persist in the configured StateStore.
 
 Approved versions returned by `GET /api/rules` and `GET /api/sources/{id}` include `decided_by`, `decided_at` (ISO 8601 WIB) and `proposal_id`; seed versions omit them. These fields are not included in the model's rules prompt.
+
+`POST /api/proposals/extract` returns `already_known: true` on a proposal reused from the pending or approved inbox, and `false` on a newly created proposal.
+Matching ignores whitespace differences; rejected proposals do not prevent a new pending proposal. The flag is response-only and is not persisted.

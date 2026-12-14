@@ -200,6 +200,19 @@ def _normalize_time_key(raw_time: str, lines_by_time: dict[str, dict[str, str]])
     return text
 
 
+def _proposal_key(proposal: dict[str, Any]) -> tuple[str | None, ...]:
+    return tuple(
+        " ".join(value.split()) if isinstance(value, str) else value
+        for value in (
+            proposal.get("rule_id"),
+            proposal.get("op"),
+            proposal.get("new_status"),
+            proposal.get("new_text"),
+            proposal.get("effective_from"),
+        )
+    )
+
+
 class ProposalStore:
     """Stores pending/approved/rejected proposals via StateStore."""
 
@@ -316,7 +329,13 @@ class ProposalService:
             }
 
         proposal_times: set[str] = set()
-        next_num = len(self.store.load_all()) + 1
+        existing = self.store.load_all()
+        known = {
+            _proposal_key(proposal): proposal
+            for proposal in existing
+            if proposal["status"] in {"pending", "approved"}
+        }
+        next_num = len(existing) + 1
 
         for cand in raw_result.get("proposals") or []:
             op = str(cand.get("op", "")).strip()
@@ -354,6 +373,29 @@ class ProposalService:
                     "reason": "chatter",
                     "explanation": f"Aturan {rid} tidak ditemukan di daftar aturan.",
                 }
+                continue
+
+            candidate_key = _proposal_key(
+                {
+                    "rule_id": rid,
+                    "op": op,
+                    "new_status": (
+                        str(cand.get("new_status") or "").strip()
+                        if op == "set_status"
+                        else "retired" if op == "retire" else None
+                    ),
+                    "new_text": (
+                        mask_phones_in_text(str(cand.get("new_text") or "").strip())
+                        if op in {"amend", "add"}
+                        else None
+                    ),
+                    "effective_from": eff_date,
+                }
+            )
+            if candidate_key in known:
+                proposal_times.add(ev_time)
+                ignored_by_time.pop(ev_time, None)
+                valid_proposals.append({**known[candidate_key], "already_known": True})
                 continue
 
             new_status: str | None = None
@@ -414,26 +456,26 @@ class ProposalService:
             next_num += 1
             proposal_times.add(ev_time)
             ignored_by_time.pop(ev_time, None)
-            valid_proposals.append(
-                {
-                    "id": pid,
-                    "status": "pending",
-                    "op": op,
-                    "rule_id": rid,
-                    "new_status": new_status,
-                    "new_text": new_text,
-                    "effective_from": eff_date,
-                    "proposer": proposer,
-                    "authority_ok": True,
-                    "evidence": {"time": ev_time, "quote": quote},
-                    "rationale": rationale,
-                    "created_at": now_iso,
-                    "decided_at": None,
-                    "decided_by": None,
-                    "reason": None,
-                    "diff": diff,
-                }
-            )
+            proposal = {
+                "id": pid,
+                "status": "pending",
+                "op": op,
+                "rule_id": rid,
+                "new_status": new_status,
+                "new_text": new_text,
+                "effective_from": eff_date,
+                "proposer": proposer,
+                "authority_ok": True,
+                "evidence": {"time": ev_time, "quote": quote},
+                "rationale": rationale,
+                "created_at": now_iso,
+                "decided_at": None,
+                "decided_by": None,
+                "reason": None,
+                "diff": diff,
+            }
+            known[_proposal_key(proposal)] = proposal
+            valid_proposals.append({**proposal, "already_known": False})
 
         # Ensure every parsed line not promoted to a proposal is accounted for in ignored
         ordered_ignored: list[dict[str, Any]] = []
@@ -551,7 +593,14 @@ class ProposalService:
 
         proposals, ignored = self.validate_extraction(raw_result, parsed_lines, chat_date)
         existing = self.store.load_all()
-        self.store.save_all(existing + proposals)
+        self.store.save_all(
+            existing
+            + [
+                {k: v for k, v in proposal.items() if k != "already_known"}
+                for proposal in proposals
+                if not proposal["already_known"]
+            ]
+        )
         return {"proposals": proposals, "ignored": ignored}
 
     def list_proposals(self, status: str | None = None) -> list[dict[str, Any]]:
