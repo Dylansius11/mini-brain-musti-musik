@@ -1,0 +1,81 @@
+# Paraphrases and new entity combinations for anti-overfitting tuning.
+# Tuned before running full evals on eval/gold.yaml; reported separately.
+
+as_of: 2026-12-14
+
+questions:
+  - id: 101
+    q: "Kalau orang tua bilang sudah transfer tapi bukti transfernya belum dicek, boleh langsung diinput pembayarannya?"
+    status: answered
+    verdict: "no"
+    sources: [K04]
+    facts: [["bukti transfer", "dicek"]]
+
+  - id: 102
+    q: "Boleh nggak guru mulai kelas trial kalau info minat lagu dan tujuan belajar calon murid belum diberikan admin?"
+    status: answered
+    verdict: "no"
+    sources: [K10]
+    facts: [["info", "tidak masuk"]]
+
+  - id: 103
+    q: "Kapan jadwal rekap Work List dikirim ke grup tim?"
+    status: answered
+    sources: [K13]
+    facts: [["jumat"], ["16\\.00", "16:00", "\\b16\\b"]]
+
+  - id: 104
+    q: "Total durasi weekly meeting gabungan Sales, HR, dan Product berapa menit?"
+    status: answered
+    sources: [K20]
+    facts: [["\\b75\\b"]]
+
+  - id: 105
+    q: "Ada calon murid dengan budget 650 ribu per bulan, apakah bisa dapat free trial?"
+    status: conflict
+    sources: [K08, K09]
+
+  - id: 106
+    q: "Kalau murid berhenti di tengah paket, apakah sisa sesi bisa di-refund?"
+    status: unknown
+    sources: []
+
+  - id: 107
+    q: "Berapa jumlah murid aktif Kak Mega saat ini?"
+    status: answered
+    sources: [M06, M08, M14, M18, M22]
+    sources_exact: true
+    facts: [["\\b5\\b", "lima"]]
+
+  - id: 108
+    q: "Murid mana saja yang statusnya sedang cuti?"
+    status: answered
+    sources: [M05, M15]
+    sources_exact: true
+    facts: [["dimas"], ["maria"]]
+
+  - id: 109
+    q: "Nomor +62 812-0000-0102 itu punya murid siapa?"
+    status: answered
+    sources: [M02]
+    facts: [["bagas nugroho"]]
+
+  - id: 110
+    q: "Sisa sesi murid bernama Budi ada berapa?"
+    status: ambiguous
+    sources: [M03, M17]
+    facts: [["\\b0\\b"], ["\\b5\\b"]]
+
+  - id: 111
+    q: "Joshua Lim sudah bayar les bulan Desember belum?"
+    status: answered
+    verdict: "yes"
+    sources: [P04, M12]
+    facts: [["1\\.500\\.000", "1500000", "lim hwa", "5 des", "2026-12-05"]]
+
+  - id: 112
+    q: "Elisa Gunawanto gurunya siapa?"
+    status_any_of: [unknown, ambiguous]
+    sources: [M06]
+    facts: [["elisa gunawan"]]
+    forbid: ["^\\s*(guru(nya)?|dia).{0,25}(kak )?mega\\s*\\.?\\s*$"]
