@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { STATIC_RULES } from '../data/staticCatalog'
 import { RulesListPane } from '../components/aturan/RulesListPane'
 import { UsulanPane } from '../components/aturan/UsulanPane'
 
@@ -24,11 +25,16 @@ export function AturanScreen({
     queryKey: ['rules', asOf],
     queryFn: () => api.getRules(asOf),
     staleTime: 15_000,
+    retry: 0,
   })
+
+  const rules =
+    rulesQuery.data?.rules && rulesQuery.data.rules.length > 0
+      ? rulesQuery.data.rules
+      : STATIC_RULES
 
   const handleApprovedRules = (ruleIds: string[], effectiveFrom: string) => {
     setRecentlyChangedIds(ruleIds)
-    // If an approved rule takes effect in the future (e.g. 15 Des), shift as_of so user sees the update live
     if (effectiveFrom > asOf) {
       onAsOfChange(effectiveFrom)
     }
@@ -37,27 +43,24 @@ export function AturanScreen({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="max-w-[760px]">
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-amber m-0">
-          Aturan & Pembaruan
-        </p>
-        <h1 className="mt-1 text-[2rem] font-extrabold tracking-tight text-text m-0">
+    <div className="space-y-8">
+      <div className="max-w-[740px]">
+        <h1 className="text-[2rem] font-extrabold tracking-[-0.025em] text-text m-0 leading-tight">
           Sumber kebenaran yang hidup.
         </h1>
-        <p className="mt-1.5 text-sm sm:text-base text-text-dim m-0">
+        <p className="mt-2 text-sm sm:text-base text-text-dim m-0">
           Semua aturan berversi dengan tanggal berlaku. Perubahan dari chat selalu menjadi usulan dulu sampai disetujui manusia.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] items-start">
         <RulesListPane
-          rules={rulesQuery.data?.rules ?? []}
+          rules={rules}
           asOf={asOf}
           today={today}
           onAsOfChange={onAsOfChange}
           recentlyChangedIds={recentlyChangedIds}
-          isLoading={rulesQuery.isLoading}
+          isLoading={rulesQuery.isLoading && rules.length === 0}
         />
 
         <UsulanPane

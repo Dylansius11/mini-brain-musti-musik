@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { motion, useReducedMotion } from 'motion/react'
 import {
   FileText,
   ShieldCheck,
@@ -47,6 +48,7 @@ interface UsulanPaneProps {
 }
 
 export function UsulanPane({ onApprovedRules, resetSignal }: UsulanPaneProps) {
+  const reduceMotion = useReducedMotion()
   const [chatText, setChatText] = useState('')
   const [approverName, setApproverName] = useState('Dylan')
   const [proposals, setProposals] = useState<Proposal[]>([])
@@ -204,14 +206,18 @@ export function UsulanPane({ onApprovedRules, resetSignal }: UsulanPaneProps) {
                 (prop.new_text || (prop.new_status ? `status: ${prop.new_status}` : ''))
 
               return (
-                <Card
+                <motion.div
                   key={prop.id}
-                  accent={isApproved ? 'ok' : isPending ? 'amber' : 'none'}
-                  className={cn(
-                    'space-y-3.5 transition-all',
-                    isRejected && 'opacity-60',
-                  )}
+                  layout={!reduceMotion}
+                  transition={{ type: 'spring', stiffness: 360, damping: 32 }}
                 >
+                  <Card
+                    accent={isApproved ? 'ok' : isPending ? 'amber' : 'none'}
+                    className={cn(
+                      'space-y-3.5 transition-all',
+                      isRejected && 'opacity-60',
+                    )}
+                  >
                   {/* Top meta row */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -322,12 +328,13 @@ export function UsulanPane({ onApprovedRules, resetSignal }: UsulanPaneProps) {
 
                   {/* Moment of Approval: Impact Panel */}
                   {isApproved && impact && <ApprovalImpactPanel result={impact} />}
-                </Card>
+                  </Card>
+                </motion.div>
               )
             })
           )}
 
-          {/* Ignored lines list */}
+          {/* Ignored lines list (struck through + margin note) */}
           {ignored.length > 0 && (
             <div className="space-y-3 border-t border-line pt-5">
               <div className="flex items-center justify-between">
@@ -335,31 +342,34 @@ export function UsulanPane({ onApprovedRules, resetSignal }: UsulanPaneProps) {
                   Diabaikan ({ignored.length} baris)
                 </h3>
                 <span className="text-xs text-text-faint">
-                  Bukan keputusan atau tidak berwenang
+                  Dicoret beserta catatan alasan di kanan
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="divide-y divide-line rounded-[14px] border border-line bg-bg-1 overflow-hidden">
                 {ignored.map((line, i) => (
                   <div
                     key={`${line.time}-${i}`}
-                    className="rounded-[14px] border border-line bg-bg-1 p-3.5 space-y-1.5"
+                    className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-3 p-3.5 items-start"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 text-xs">
                         <span className="font-mono text-text-faint">{line.time}</span>
-                        <span className="font-bold text-text">{line.speaker}</span>
+                        <span className="font-semibold text-text-dim">{line.speaker}</span>
                       </div>
-                      <Pill tone="dim" className="text-[11px]">
+                      <p className="font-mono text-xs text-text-faint line-through decoration-text-faint/60 m-0 break-words">
+                        &ldquo;{line.text}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="sm:border-l sm:border-line sm:pl-3.5 space-y-1.5 min-w-0">
+                      <Pill tone="dim" className="text-[11px] py-0">
                         {IGNORED_REASON_LABELS[line.reason] ?? line.reason}
                       </Pill>
+                      <p className="text-xs text-text-dim m-0 leading-relaxed">
+                        {line.explanation}
+                      </p>
                     </div>
-                    <p className="font-mono text-xs text-text-dim m-0 break-words">
-                      &ldquo;{line.text}&rdquo;
-                    </p>
-                    <p className="text-xs text-text m-0 leading-relaxed">
-                      {line.explanation}
-                    </p>
                   </div>
                 ))}
               </div>

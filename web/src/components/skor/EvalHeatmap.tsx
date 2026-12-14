@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Check, X, AlertCircle } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { Check, X, AlertCircle, Filter } from 'lucide-react'
 import type { EvalModelResult, SampleQuestion } from '../../api/types'
 import { cn } from '../../lib/format'
 import { Card, Pill } from '../ui/Primitives'
@@ -12,6 +13,8 @@ interface EvalHeatmapProps {
 
 export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
   const [selectedQId, setSelectedQId] = useState<number | null>(6)
+  const [diffOnly, setDiffOnly] = useState(false)
+  const reduceMotion = useReducedMotion()
 
   const questionIds = useMemo(() => {
     const firstRun = models[0]?.runs[0]?.per_question ?? []
@@ -19,7 +22,6 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
     return Array.from({ length: 21 }, (_, i) => i + 1)
   }, [models])
 
-  // Flatten rows: models x runs
   const rows = useMemo(() => {
     return models.flatMap((m) =>
       m.runs.map((r) => ({
@@ -34,23 +36,28 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
     )
   }, [models])
 
-  // Identify consistently failing questions (>= 50% failed across all runs)
   const failRates = useMemo(() => {
-    const rates: Record<number, { failed: number; total: number }> = {}
+    const rates: Record<number, { failed: number; total: number; differs: boolean }> = {}
     for (const qId of questionIds) {
       let failed = 0
       let total = 0
+      const passValues = new Set<boolean>()
       for (const row of rows) {
         const entry = row.byQuestion[qId]
         if (entry) {
           total++
+          passValues.add(entry.pass)
           if (!entry.pass) failed++
         }
       }
-      rates[qId] = { failed, total }
+      rates[qId] = { failed, total, differs: passValues.size > 1 }
     }
     return rates
   }, [questionIds, rows])
+
+  const visibleQuestionIds = diffOnly
+    ? questionIds.filter((qId) => failRates[qId]?.differs || (failRates[qId]?.failed ?? 0) > 0)
+    : questionIds
 
   const selectedQuestion = questions.find((q) => q.id === selectedQId)
 
@@ -58,15 +65,30 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
     <Card className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-[1.375rem] font-bold tracking-tight text-text m-0">
-            Peta Lulus per Pertanyaan
+          <h2 className="text-lg font-bold tracking-tight text-text m-0">
+            Peta Lulus 21 Pertanyaan (Selaras Antar Model)
           </h2>
-          <p className="mt-1 text-sm text-text-dim m-0">
-            Klik nomor kolom untuk melihat isi pertanyaan dan cek yang gagal. Kolom bertanda merah paling sering gagal.
+          <p className="mt-1 text-xs sm:text-sm text-text-dim m-0">
+            Klik nomor kolom untuk melihat isi pertanyaan dan cek yang gagal. Baris model disejajarkan agar perbedaan langsung terlihat.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-text-dim">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-text-dim">
+          <button
+            type="button"
+            onClick={() => setDiffOnly((v) => !v)}
+            aria-pressed={diffOnly}
+            className={cn(
+              'inline-flex items-center gap-1.5 min-h-[34px] rounded-pill border px-3 text-xs font-semibold transition-colors cursor-pointer',
+              diffOnly
+                ? 'border-amber/55 bg-amber/15 text-amber'
+                : 'border-line-strong bg-bg-2 text-text-dim hover:text-text',
+            )}
+          >
+            <Filter className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            Hanya yang gagal / berbeda
+          </button>
+
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-[4px] bg-ok/40 border border-ok/50" aria-hidden="true" />
             Lulus
@@ -78,15 +100,19 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
         </div>
       </div>
 
-      {/* Scrollable Heatmap Grid */}
+      {/* Scrollable Heatmap Grid with diagonal wave reveal */}
       <div className="overflow-x-auto scroll-x-hint pb-2">
-        <div className="min-w-[740px]">
-          {/* Column headers */}
-          <div className="grid grid-cols-[175px_repeat(21,minmax(24px,1fr))] gap-1 items-center mb-2">
+        <div style={{ minWidth: diffOnly ? '420px' : '760px' }}>
+          <div
+            style={{
+              gridTemplateColumns: `185px repeat(${visibleQuestionIds.length}, minmax(26px, 1fr))`,
+            }}
+            className="grid gap-1 items-center mb-2"
+          >
             <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim">
               Model · Run
             </span>
-            {questionIds.map((qId) => {
+            {visibleQuestionIds.map((qId) => {
               const rate = failRates[qId]
               const isConsistentlyFailing =
                 rate && rate.total > 0 && rate.failed / rate.total >= 0.5
@@ -105,7 +131,9 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
                       ? 'bg-amber text-ink'
                       : isConsistentlyFailing
                         ? 'bg-st-conflict/18 text-st-conflict hover:bg-st-conflict/30'
-                        : 'text-text-dim hover:bg-bg-2 hover:text-text',
+                        : rate?.differs
+                          ? 'bg-amber/12 text-amber hover:bg-amber/22'
+                          : 'text-text-dim hover:bg-bg-2 hover:text-text',
                   )}
                 >
                   <span>{qId}</span>
@@ -114,7 +142,6 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
             })}
           </div>
 
-          {/* Rows */}
           <div className="space-y-1.5">
             {rows.map((row, rIdx) => {
               const prevProfile = rIdx > 0 ? rows[rIdx - 1].profile : row.profile
@@ -123,8 +150,11 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
               return (
                 <div
                   key={row.key}
+                  style={{
+                    gridTemplateColumns: `185px repeat(${visibleQuestionIds.length}, minmax(26px, 1fr))`,
+                  }}
                   className={cn(
-                    'grid grid-cols-[175px_repeat(21,minmax(24px,1fr))] gap-1 items-center',
+                    'grid gap-1 items-center',
                     isNewModel && 'pt-2 border-t border-line',
                   )}
                 >
@@ -137,7 +167,7 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
                     </span>
                   </div>
 
-                  {questionIds.map((qId) => {
+                  {visibleQuestionIds.map((qId, cIdx) => {
                     const cell = row.byQuestion[qId]
                     const passed = cell?.pass ?? false
                     const failedChecks = cell?.failed?.join(', ') || 'cek tidak lolos'
@@ -152,9 +182,20 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
                             : `Q${qId} (${row.modelLabel} R${row.run}): Gagal pada ${failedChecks}`
                         }
                       >
-                        <button
+                        <motion.button
                           type="button"
                           onClick={() => setSelectedQId(qId)}
+                          initial={reduceMotion ? false : { opacity: 0, scale: 0.88 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={
+                            reduceMotion
+                              ? { duration: 0.01 }
+                              : {
+                                  duration: 0.2,
+                                  delay: Math.min(0.45, (rIdx + cIdx) * 0.016),
+                                  ease: [0.22, 1, 0.36, 1],
+                                }
+                          }
                           aria-label={`Q${qId} ${row.modelLabel} Run ${row.run}: ${passed ? 'Lulus' : `Gagal pada ${failedChecks}`}`}
                           className={cn(
                             'h-7 w-full rounded-[5px] border flex items-center justify-center transition-transform active:scale-95 cursor-pointer',
@@ -169,7 +210,7 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
                           ) : (
                             <X className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
                           )}
-                        </button>
+                        </motion.button>
                       </Tooltip>
                     )
                   })}
@@ -180,13 +221,9 @@ export function EvalHeatmap({ models, questions }: EvalHeatmapProps) {
         </div>
       </div>
 
-      <p className="text-[11px] text-text-faint md:hidden m-0">
-        Geser peta ke kanan untuk melihat seluruh 21 kolom pertanyaan.
-      </p>
-
       {/* Selected Column Detail */}
       {selectedQId !== null && (
-        <div className="rounded-[14px] border border-line-strong bg-bg-2/70 p-4 space-y-2.5">
+        <div className="rounded-[12px] border border-line-strong bg-bg-2/70 p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Pill tone="amber" className="font-mono">
