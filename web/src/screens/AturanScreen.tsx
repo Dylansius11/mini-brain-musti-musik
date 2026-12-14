@@ -31,6 +31,8 @@ export function AturanScreen({
       ? rulesQuery.data.rules
       : STATIC_RULES
 
+  const domainByRule = Object.fromEntries(rules.map((r) => [r.id, r.domain]))
+
   const handleApprovedRules = (ruleIds: string[], effectiveFrom: string) => {
     setRecentlyChangedIds(ruleIds)
     if (effectiveFrom > asOf) {
@@ -59,10 +61,13 @@ export function AturanScreen({
           isLoading={rulesQuery.isLoading && rules.length === 0}
         />
 
-        <UsulanPane
-          onApprovedRules={handleApprovedRules}
-          resetSignal={resetSignal}
-        />
+        <div className="scroll-x-hint min-w-0 xl:sticky xl:top-[80px] xl:max-h-[calc(100dvh-96px)] xl:overflow-y-auto xl:pr-3">
+          <UsulanPane
+            onApprovedRules={handleApprovedRules}
+            resetSignal={resetSignal}
+            domainByRule={domainByRule}
+          />
+        </div>
       </div>
     </div>
   )

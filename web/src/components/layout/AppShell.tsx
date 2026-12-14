@@ -67,6 +67,13 @@ export function AppShell({
   const mock = isMockMode()
   const reduceMotion = useReducedMotion()
   const queryClient = useQueryClient()
+  const pendingQuery = useQuery({
+    queryKey: ['proposals'],
+    queryFn: () => api.getProposals(),
+    retry: 0,
+    staleTime: 10_000,
+  })
+  const pendingCount = (pendingQuery.data?.proposals ?? []).filter((p) => p.status === 'pending').length
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed)
 
@@ -263,14 +270,19 @@ export function AppShell({
                     aria-hidden="true"
                   />
                 )}
-                <Icon
-                  className={cn(
-                    'relative z-10 w-[18px] h-[18px] shrink-0',
-                    active ? 'text-amber' : 'text-text-dim',
+                <span className="relative z-10 shrink-0">
+                  <Icon
+                    className={cn('w-[18px] h-[18px]', active ? 'text-amber' : 'text-text-dim')}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  {collapsed && item.id === 'aturan' && pendingCount > 0 && (
+                    <span
+                      className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-amber ring-2 ring-bg-1"
+                      aria-label={`${pendingCount} usulan menunggu persetujuan`}
+                    />
                   )}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
+                </span>
                 {!collapsed && (
                   <div className="relative z-10 min-w-0 text-left">
                     <span className="block text-sm font-semibold leading-tight truncate">
@@ -280,6 +292,14 @@ export function AppShell({
                       {item.subtitle}
                     </span>
                   </div>
+                )}
+                {!collapsed && item.id === 'aturan' && pendingCount > 0 && (
+                  <span
+                    className="relative z-10 ml-auto rounded-full bg-amber px-2 font-mono text-[11px] font-bold leading-5 text-ink"
+                    aria-label={`${pendingCount} usulan menunggu persetujuan`}
+                  >
+                    {pendingCount}
+                  </span>
                 )}
               </button>
             )
@@ -522,7 +542,14 @@ export function AppShell({
                     className="absolute top-0 inset-x-5 h-[2px] rounded-full bg-amber"
                   />
                 )}
-                <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                <span className="relative">
+                  <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                  {item.id === 'aturan' && pendingCount > 0 && (
+                    <span className="absolute -right-2 -top-1.5 min-w-[16px] rounded-full bg-amber px-1 text-center font-mono text-[10px] font-bold leading-4 text-ink">
+                      {pendingCount}
+                    </span>
+                  )}
+                </span>
                 <span>{item.label}</span>
               </button>
             )

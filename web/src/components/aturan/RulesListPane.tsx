@@ -258,8 +258,13 @@ export function RulesListPane({
                               <Pill tone={v.status === 'active' ? 'ok' : 'amber'}>
                                 {v.status === 'active' ? 'Aktif' : 'Ditahan'}
                               </Pill>
-                              {v.decided_by && (
-                                <span className="text-text-dim">oleh {v.decided_by}</span>
+                              {v.decided_by ? (
+                                <span className="text-text-dim">
+                                  disetujui {v.decided_by}
+                                  {v.decided_at ? `, ${formatDateTimeId(v.decided_at)}` : ''}
+                                </span>
+                              ) : (
+                                <span className="text-text-faint">aturan awal</span>
                               )}
                             </div>
                             <p className="mt-1 text-text-dim leading-relaxed m-0">{v.text}</p>
