@@ -12,6 +12,47 @@ export const SAMPLE_CHAT_12_DES = `Grup Admin, 12 Des 2026
 10.31 Head Sales: nanti dibahas di weekly
 11.00 Admin A: ada yang liat charger aku?`
 
+export interface SampleChat {
+  id: string
+  label: string
+  /** what the owner should expect, shown under the button */
+  hint: string
+  chat: string
+}
+
+// One-click examples for "Update dari Chat". They exercise different paths:
+// a normal update, an in-domain amend, and speakers without authority.
+export const SAMPLE_CHATS: SampleChat[] = [
+  {
+    id: '12-des',
+    label: 'Contoh 12 Des',
+    hint: 'Trial 25 menit dan catatan rapat ditahan',
+    chat: SAMPLE_CHAT_12_DES,
+  },
+  {
+    id: 'budget',
+    label: 'Naikkan batas budget',
+    hint: 'Head Sales mengubah K08, dalam wewenangnya',
+    chat: `Grup Admin, 14 Des 2026
+
+10.00 Admin A: kak, murid budget 650rb nanya trial lagi, boleh?
+10.05 Head Sales: Mulai 18 Des, batas budget minimal untuk free trial naik jadi 700 rb. Yang 600 sampai 699 rb diarahkan ke produk lain.
+10.06 Admin A: siap kak, aku catat
+10.20 Admin B: ada yang liat charger aku?`,
+  },
+  {
+    id: 'tanpa-wewenang',
+    label: 'Tanpa wewenang',
+    hint: 'Usulan Admin dan Head Sales di luar domain ditolak',
+    chat: `Grup Admin, 14 Des 2026
+
+11.00 Admin A: gimana kalau free trial jadi 40 menit aja biar calon murid puas?
+11.02 Admin B: setuju, mulai besok kita pakai 40 menit
+11.10 Head Sales: Mulai 19 Des, rekap Work List dikirim hari Kamis jam 16.00, bukan Jumat lagi
+11.12 Admin A: oke kak`,
+  },
+]
+
 export const STATIC_SAMPLES: SampleQuestion[] = [
   { id: 1, text: 'Aku mau bikin event trial di kalender dulu, datanya nyusul. Boleh?' },
   { id: 2, text: 'Calon murid cuma ngasih nama "Cherry". Nulisnya gimana?' },

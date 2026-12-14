@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calendar, CheckCircle2, Clock, FileText, Search } from 'lucide-react'
 import { api } from '../../api/client'
-import { SAMPLE_CHAT_12_DES } from '../../data/staticCatalog'
+import { SAMPLE_CHATS } from '../../data/staticCatalog'
 import type { ApproveProposalResponse, IgnoredChatLine, Proposal } from '../../api/types'
 import { cn, formatDateId, formatDateTimeId } from '../../lib/format'
 import { Button, Card, Pill } from '../ui/Primitives'
@@ -110,17 +110,46 @@ export function UsulanPane({ onApprovedRules, resetSignal, domainByRule }: Usula
       </div>
 
       <Card className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label
-            htmlFor="chat-excerpt-input"
-            className="text-xs font-bold uppercase tracking-[0.08em] text-text-dim"
-          >
-            Potongan chat grup
-          </label>
-          <Button variant="secondary" size="sm" onClick={() => setChatText(SAMPLE_CHAT_12_DES)}>
-            <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Pakai contoh 12 Des
-          </Button>
+        <label
+          htmlFor="chat-excerpt-input"
+          className="block text-xs font-bold uppercase tracking-[0.08em] text-text-dim"
+        >
+          Potongan chat grup
+        </label>
+
+        <div className="space-y-1.5">
+          <p className="m-0 text-[11px] text-text-faint">
+            Klik satu contoh: chat langsung dibaca dan usulannya muncul di antrean.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {SAMPLE_CHATS.map((s) => {
+              const active = chatText === s.chat
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  disabled={extractMutation.isPending}
+                  onClick={() => {
+                    setChatText(s.chat)
+                    extractMutation.mutate(s.chat)
+                  }}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex flex-col items-start gap-0.5 rounded-[12px] border px-3 py-2 text-left transition-colors cursor-pointer',
+                    active
+                      ? 'border-amber/60 bg-amber/[0.08]'
+                      : 'border-line bg-bg-2/50 hover:border-line-strong',
+                  )}
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-text">
+                    <FileText className="h-3.5 w-3.5 text-amber" strokeWidth={1.75} />
+                    {s.label}
+                  </span>
+                  <span className="text-[11px] leading-snug text-text-dim">{s.hint}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <textarea

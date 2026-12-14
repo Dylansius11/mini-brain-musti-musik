@@ -9,6 +9,7 @@ import { AnswerCard } from '../components/tanya/AnswerCard'
 import { RateLimitCard } from '../components/tanya/RateLimitCard'
 import { RuleKeyboard } from '../components/tanya/RuleKeyboard'
 import { Composer } from '../components/tanya/Composer'
+import { useActiveProfile } from '../components/layout/ModelPicker'
 import { QuestionBoard } from '../components/tanya/QuestionBoard'
 import { StageReadout } from '../components/tanya/StageReadout'
 import { EvidencePanel } from '../components/tanya/EvidencePanel'
@@ -103,9 +104,11 @@ export function TanyaScreen({
       ? rulesQuery.data.rules
       : STATIC_RULES
 
+  const { activeId: activeProfileId } = useActiveProfile()
+
   const askMutation = useMutation({
     mutationFn: (vars: { itemId: string; question: string; asOf: string }) =>
-      api.ask({ question: vars.question, as_of: vars.asOf }),
+      api.ask({ question: vars.question, as_of: vars.asOf, profile: activeProfileId ?? undefined }),
     onSuccess: (data, vars) => {
       setThread((prev) =>
         prev.map((item) =>

@@ -476,7 +476,12 @@ export const mockApi = {
     }
   },
 
-  async extractProposals(_chat: string): Promise<ExtractProposalsResponse> {
+  async extractProposals(chat: string): Promise<ExtractProposalsResponse> {
+    if (!chat.includes('belum final')) {
+      throw new Error(
+        'Mode contoh hanya mengenal contoh 12 Des. Buka tanpa ?mock=1 agar model sungguhan membaca chat ini.',
+      )
+    }
     await sleep(450)
     const again = state.extractedOnce
     state.extractedOnce = true

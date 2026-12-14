@@ -11,10 +11,12 @@ import {
   WifiOff,
   PanelLeftClose,
   PanelLeftOpen,
+  ChevronsUpDown,
 } from 'lucide-react'
 import { api, isMockMode } from '../../api/client'
 import { cn } from '../../lib/format'
 import { DateControl } from '../tanya/DateControl'
+import { ModelPicker, useActiveProfile } from './ModelPicker'
 import { Tooltip } from '../ui/Overlay'
 
 export type NavTab = 'tanya' | 'data' | 'aturan' | 'skor'
@@ -134,7 +136,8 @@ export function AppShell({
     },
   })
 
-  const modelLabel = healthQuery.data?.model?.label ?? 'GPT-OSS 120B'
+  const { active: activeProfile } = useActiveProfile()
+  const modelLabel = activeProfile?.label ?? healthQuery.data?.model?.label ?? 'GPT-OSS 120B'
   const isHealthy = healthQuery.data?.ok === true
   const isOffline = !mock && healthQuery.isError
 
@@ -317,60 +320,65 @@ export function AppShell({
         {/* Bottom Status & Reset */}
         <div className={cn('border-t border-line py-3 space-y-2.5 shrink-0', collapsed ? 'px-2' : 'px-3')}>
           {/* Model Status Pill */}
-          {collapsed ? (
-            <Tooltip
-              content={
-                isOffline
-                  ? 'API offline. Klik untuk mode contoh'
-                  : mock
-                    ? `${modelLabel} (Mode contoh)`
-                    : `${modelLabel} (${isHealthy ? 'Aktif' : 'Menghubungkan'})`
-              }
-            >
-              <button
-                type="button"
-                onClick={isOffline ? enableMockInUrl : undefined}
-                aria-label={`Status model ${modelLabel}`}
-                className="flex h-10 w-full items-center justify-center rounded-[10px] border border-line bg-bg-1 cursor-pointer"
-              >
-                <span
-                  className={cn(
-                    'h-2.5 w-2.5 rounded-full',
-                    isOffline ? 'bg-st-conflict' : mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint',
-                  )}
-                />
-              </button>
-            </Tooltip>
-          ) : (
+          {isOffline ? (
             <div className="rounded-[12px] border border-line bg-bg-1 p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={cn(
-                      'h-2 w-2 rounded-full shrink-0',
-                      isOffline ? 'bg-st-conflict' : mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint',
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="font-mono text-xs font-bold text-text truncate">
-                    {modelLabel}
-                  </span>
+                  <span className="h-2 w-2 rounded-full shrink-0 bg-st-conflict" aria-hidden="true" />
+                  <span className="font-mono text-xs font-bold text-text truncate">{modelLabel}</span>
                 </div>
                 <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-text-faint shrink-0">
-                  {mock ? 'Contoh' : isOffline ? 'Offline' : 'Aktif'}
+                  Offline
                 </span>
               </div>
-
-              {isOffline && (
+              <button
+                type="button"
+                onClick={enableMockInUrl}
+                className="text-[11px] font-semibold text-amber hover:text-amber-hi underline underline-offset-2 cursor-pointer"
+              >
+                Pakai data contoh
+              </button>
+            </div>
+          ) : collapsed ? (
+            <ModelPicker
+              trigger={
                 <button
                   type="button"
-                  onClick={enableMockInUrl}
-                  className="text-[11px] font-semibold text-amber hover:text-amber-hi underline underline-offset-2 cursor-pointer"
+                  title={`Model: ${modelLabel}. Klik untuk ganti`}
+                  aria-label={`Ganti model, sekarang ${modelLabel}`}
+                  className="flex h-10 w-full items-center justify-center rounded-[10px] border border-line bg-bg-1 cursor-pointer hover:border-line-strong"
                 >
-                  Pakai data contoh
+                  <span
+                    className={cn('h-2.5 w-2.5 rounded-full', mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint')}
+                  />
                 </button>
-              )}
-            </div>
+              }
+            />
+          ) : (
+            <ModelPicker
+              trigger={
+                <button
+                  type="button"
+                  aria-label={`Ganti model, sekarang ${modelLabel}`}
+                  className="flex w-full items-center justify-between gap-2 rounded-[12px] border border-line bg-bg-1 p-2.5 text-left transition-colors hover:border-line-strong cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full shrink-0',
+                        mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint',
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-xs font-bold text-text truncate">{modelLabel}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold uppercase tracking-[0.06em] text-text-faint">
+                    {mock ? 'Contoh' : 'Aktif'}
+                    <ChevronsUpDown className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                </button>
+              }
+            />
           )}
 
           {/* Reset Demo */}
