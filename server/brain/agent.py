@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from brain.config import AppConfig
-from brain.llm import ModelClient
+from brain.llm import ModelClient, ToolUseFailedError
 from brain.matchers import find_students
 from brain.payments import clean_payments, find_payments
 from brain.privacy import mask_phones_in_obj
@@ -323,13 +323,57 @@ class BrainAgent:
                 {"type": "function", "function": {"name": "answer"}} if force_answer else "auto"
             )
 
-            resp = self.llm.chat(
-                messages,
-                profile_id=profile.id,
-                tools=TOOL_DEFINITIONS,
-                tool_choice=tool_choice,
-                max_wait_s=max_wait_s,
-            )
+            try:
+                resp = self.llm.chat(
+                    messages,
+                    profile_id=profile.id,
+                    tools=TOOL_DEFINITIONS,
+                    tool_choice=tool_choice,
+                    max_wait_s=max_wait_s,
+                )
+            except ToolUseFailedError:
+                # Fallback once to plain JSON mode without tools so malformed Groq tool syntax
+                # cannot crash a request or eval run.
+                json_msgs = [
+                    *messages,
+                    {
+                        "role": "user",
+                        "content": (
+                            "Kembalikan HANYA JSON valid dengan field: status, verdict "
+                            "('yes'|'no'|'none'), answer, sources, candidates, positions, notes."
+                        ),
+                    },
+                ]
+                fb_resp = self.llm.chat(
+                    json_msgs,
+                    profile_id=profile.id,
+                    response_format={"type": "json_object"},
+                    max_wait_s=max_wait_s,
+                )
+                calls += 1
+                total_in += fb_resp.tokens_in
+                total_out += fb_resp.tokens_out
+                total_latency += fb_resp.latency_ms
+                if fb_resp.content:
+                    try:
+                        parsed = json.loads(fb_resp.content)
+                        validated = Answer.model_validate(parsed)
+                        return AskResponse(
+                            answer=validated,
+                            trace=trace,
+                            usage=UsageStats(
+                                profile=profile.id,
+                                model=fb_resp.model,
+                                calls=calls,
+                                tokens_in=total_in,
+                                tokens_out=total_out,
+                                latency_ms=total_latency,
+                            ),
+                            as_of=effective_as_of,
+                        )
+                    except (json.JSONDecodeError, ValidationError):
+                        pass
+                break
             calls += 1
             total_in += resp.tokens_in
             total_out += resp.tokens_out

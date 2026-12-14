@@ -22,6 +22,10 @@ class LLMError(RuntimeError):
     """Base error for model client failures."""
 
 
+class ToolUseFailedError(LLMError):
+    """Raised when Groq rejects malformed tool calls after retries."""
+
+
 class RateLimitExhaustedError(LLMError):
     """Raised when all configured API keys are rate-limited or capped."""
 
@@ -366,6 +370,10 @@ class ModelClient:
                         latency_ms=latency_ms,
                         finish_reason="tool_calls",
                     )
+                raise ToolUseFailedError(
+                    f"Groq tool_use_failed after retries for profile {profile.id}: "
+                    f"{body_text[:200]}"
+                )
 
             if resp.status_code in {500, 502, 503, 504} and server_retries < 3:
                 server_retries += 1
