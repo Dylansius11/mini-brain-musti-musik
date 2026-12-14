@@ -1,0 +1,125 @@
+{
+  "rows": [
+    {
+      "id": "P01",
+      "date": "2026-12-02",
+      "payer": "HENDRA WIJAYA",
+      "amount": 1200000,
+      "note": "les piano cherry des",
+      "match": "ambiguous",
+      "candidates": [
+        {
+          "student_id": "M21",
+          "score": 0.78,
+          "reasons": [
+            "catatan menyebut nama depan 'cherry'",
+            "nama belakang pengirim 'wijaya' sama dengan murid"
+          ]
+        },
+        {
+          "student_id": "M08",
+          "score": 0.74,
+          "reasons": [
+            "catatan menyebut 'cherry' (nama murid satu kata)"
+          ]
+        }
+      ],
+      "raw": {
+        "payer": "HENDRA WIJAYA",
+        "amount": "1.200.000",
+        "note": "les piano cherry des"
+      }
+    },
+    {
+      "id": "P02",
+      "date": "2026-12-03",
+      "payer": "Oscar W",
+      "amount": 1200000,
+      "note": "OSCAR",
+      "match": "confident",
+      "candidates": [
+        {
+          "student_id": "M18",
+          "score": 0.88,
+          "reasons": [
+            "catatan 'OSCAR' = nama depan",
+            "inisial 'W' cocok dengan Wibowo"
+          ]
+        }
+      ],
+      "raw": {
+        "payer": "Oscar W",
+        "amount": "1.200.000",
+        "note": "OSCAR"
+      }
+    },
+    {
+      "id": "P03",
+      "date": "2026-12-04",
+      "payer": "TRF BAGAS",
+      "amount": 600000,
+      "note": null,
+      "match": "weak",
+      "candidates": [
+        {
+          "student_id": "M02",
+          "score": 0.62,
+          "reasons": [
+            "pengirim menyebut 'BAGAS' (nama depan unik)",
+            "tanpa catatan; nominal berbeda dari pembayaran lain"
+          ]
+        }
+      ],
+      "raw": {
+        "payer": "TRF BAGAS",
+        "amount": "600.000",
+        "note": ""
+      }
+    },
+    {
+      "id": "P04",
+      "date": "2026-12-05",
+      "payer": "Lim Hwa",
+      "amount": 1500000,
+      "note": "joshua lim desember",
+      "match": "confident",
+      "candidates": [
+        {
+          "student_id": "M12",
+          "score": 0.95,
+          "reasons": [
+            "catatan memuat nama lengkap 'joshua lim'",
+            "pengirim berbagi nama 'Lim'"
+          ]
+        }
+      ],
+      "raw": {
+        "payer": "Lim Hwa",
+        "amount": "1.500.000",
+        "note": "joshua lim desember"
+      }
+    },
+    {
+      "id": "P05",
+      "date": "2026-12-06",
+      "payer": "SINTA DEWI",
+      "amount": 1200000,
+      "note": "les",
+      "match": "confident",
+      "candidates": [
+        {
+          "student_id": "M22",
+          "score": 1.0,
+          "reasons": [
+            "nama pengirim sama dengan nama murid"
+          ]
+        }
+      ],
+      "raw": {
+        "payer": "SINTA DEWI",
+        "amount": "1.200.000",
+        "note": "les"
+      }
+    }
+  ]
+}

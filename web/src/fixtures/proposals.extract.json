@@ -1,0 +1,102 @@
+{
+  "_mock": true,
+  "proposals": [
+    {
+      "id": "p_01",
+      "status": "pending",
+      "op": "set_status",
+      "rule_id": "K09",
+      "new_status": "on_hold",
+      "new_text": null,
+      "effective_from": "2026-12-12",
+      "proposer": "Head Sales",
+      "authority_ok": true,
+      "evidence": {
+        "time": "09.52",
+        "quote": "Boleh, ikut SOP trial aja: asal kuis grading + video udah masuk. Catatan rapat marketing kemarin belum final, abaikan dulu"
+      },
+      "rationale": "Head Sales menjawab pertanyaan 09.40: budget 700 rb ikut SOP Trial (K08). Catatan rapat marketing (K09) belum final, jadi ditahan, tidak dihapus.",
+      "created_at": "2026-12-14T14:20:00+07:00",
+      "decided_at": null,
+      "decided_by": null,
+      "diff": {
+        "from": "status: active",
+        "to": "status: on_hold"
+      }
+    },
+    {
+      "id": "p_02",
+      "status": "pending",
+      "op": "amend",
+      "rule_id": "K06",
+      "new_status": null,
+      "new_text": "Free trial berlangsung 25 menit. Jangan tawarkan diskon atau paket di luar daftar harga. One on one 5 menit dengan admin sebelum trial tidak dipakai lagi.",
+      "effective_from": "2026-12-15",
+      "proposer": "Head Sales",
+      "authority_ok": true,
+      "evidence": {
+        "time": "10.10",
+        "quote": "Satu lagi, mulai 15 Des free trial jadi 25 menit ya, 20 menit kepotong terus. Tolong SOP-nya diupdate"
+      },
+      "rationale": "Durasi free trial berubah dari 20 ke 25 menit mulai 15 Des. Hanya durasi yang berubah; sisa K06 sama.",
+      "diff": {
+        "from": "Free trial berlangsung 20 menit.",
+        "to": "Free trial berlangsung 25 menit."
+      },
+      "created_at": "2026-12-14T14:20:00+07:00",
+      "decided_at": null,
+      "decided_by": null
+    }
+  ],
+  "ignored": [
+    {
+      "time": "09.02",
+      "speaker": "Admin A",
+      "text": "pagi gais, link meet kelas jam 4 udah aku kirim ya",
+      "reason": "chatter",
+      "explanation": "Obrolan operasional biasa, bukan keputusan aturan."
+    },
+    {
+      "time": "09.05",
+      "speaker": "Head Sales",
+      "text": "oke makasih",
+      "reason": "chatter",
+      "explanation": "Ucapan terima kasih, tidak mengubah aturan."
+    },
+    {
+      "time": "09.40",
+      "speaker": "Admin B",
+      "text": "kak, murid yg budget 700an jadinya boleh free trial ga sih? bingung aku",
+      "reason": "question_not_decision",
+      "explanation": "Pertanyaan, bukan keputusan. Jawabannya ada di baris 09.52."
+    },
+    {
+      "time": "10.12",
+      "speaker": "Admin A",
+      "text": "siap kak",
+      "reason": "acknowledgement",
+      "explanation": "Konfirmasi \"siap\", tidak membawa keputusan baru."
+    },
+    {
+      "time": "10.30",
+      "speaker": "Admin B",
+      "text": "gimana kalau trial hari minggu ditiadakan aja?",
+      "reason": "no_authority",
+      "explanation": "Usulan dari admin. Admin tidak berwenang mengubah aturan trial, dan belum ada keputusan."
+    },
+    {
+      "time": "10.31",
+      "speaker": "Head Sales",
+      "text": "nanti dibahas di weekly",
+      "reason": "deferred_to_meeting",
+      "explanation": "Ditunda ke weekly. Belum ada keputusan, jadi tidak ada usulan."
+    },
+    {
+      "time": "11.00",
+      "speaker": "Admin A",
+      "text": "ada yang liat charger aku?",
+      "reason": "chatter",
+      "explanation": "Obrolan di luar pekerjaan."
+    }
+  ]
+}

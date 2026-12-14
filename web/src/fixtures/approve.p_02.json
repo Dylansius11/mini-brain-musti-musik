@@ -1,0 +1,94 @@
+{
+  "_mock": true,
+  "proposal": {
+    "id": "p_02",
+    "status": "approved",
+    "op": "amend",
+    "rule_id": "K06",
+    "new_status": null,
+    "new_text": "Free trial berlangsung 25 menit. Jangan tawarkan diskon atau paket di luar daftar harga. One on one 5 menit dengan admin sebelum trial tidak dipakai lagi.",
+    "effective_from": "2026-12-15",
+    "proposer": "Head Sales",
+    "authority_ok": true,
+    "evidence": {
+      "time": "10.10",
+      "quote": "Satu lagi, mulai 15 Des free trial jadi 25 menit ya, 20 menit kepotong terus. Tolong SOP-nya diupdate"
+    },
+    "rationale": "Durasi free trial berubah dari 20 ke 25 menit mulai 15 Des. Hanya durasi yang berubah; sisa K06 sama.",
+    "diff": {
+      "from": "Free trial berlangsung 20 menit.",
+      "to": "Free trial berlangsung 25 menit."
+    },
+    "created_at": "2026-12-14T14:20:00+07:00",
+    "decided_at": "2026-12-14T14:31:00+07:00",
+    "decided_by": "Dylan"
+  },
+  "rules_changed": [
+    "K06"
+  ],
+  "impact": {
+    "reasked": [
+      {
+        "question": {
+          "id": 4,
+          "text": "Free trial berapa menit?"
+        },
+        "before": {
+          "status": "answered",
+          "verdict": null,
+          "answer": "Free trial berlangsung 20 menit.",
+          "sources": [
+            "K06"
+          ],
+          "candidates": [],
+          "positions": [],
+          "notes": null
+        },
+        "after": {
+          "status": "answered",
+          "verdict": null,
+          "answer": "Free trial berlangsung 25 menit (berlaku mulai 15 Des 2026).",
+          "sources": [
+            "K06"
+          ],
+          "candidates": [],
+          "positions": [],
+          "notes": "Sebelumnya 20 menit."
+        },
+        "changed": true
+      },
+      {
+        "question": {
+          "id": 5,
+          "text": "Sebelum trial, aku perlu one on one 5 menit dulu sama calon muridnya?"
+        },
+        "before": {
+          "status": "answered",
+          "verdict": "no",
+          "answer": "Tidak perlu. One on one 5 menit dengan admin sebelum trial sudah tidak dipakai lagi.",
+          "sources": [
+            "K06"
+          ],
+          "candidates": [],
+          "positions": [],
+          "notes": "K05 (catatan rapat Sales, 20 Okt) memang mensyaratkannya, tetapi sudah digantikan K06 (SOP Trial, 29 Nov)."
+        },
+        "after": {
+          "status": "answered",
+          "verdict": "no",
+          "answer": "Tidak perlu. One on one 5 menit dengan admin sebelum trial sudah tidak dipakai lagi.",
+          "sources": [
+            "K06"
+          ],
+          "candidates": [],
+          "positions": [],
+          "notes": "K05 (catatan rapat Sales, 20 Okt) memang mensyaratkannya, tetapi sudah digantikan K06 (SOP Trial, 29 Nov)."
+        },
+        "changed": false
+      }
+    ],
+    "changed_ids": [
+      4
+    ]
+  }
+}

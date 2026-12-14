@@ -1,0 +1,593 @@
+{
+  "_mock": true,
+  "as_of": "2026-12-14",
+  "responses": {
+    "1": {
+      "answer": {
+        "status": "answered",
+        "verdict": "no",
+        "answer": "Jangan. Urutan kerja admin selalu data murid dulu, lalu pembayaran, lalu event Google Calendar. Event yang dibuat sebelum datanya ada dilewati sistem tanpa peringatan.",
+        "sources": [
+          "K01"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "2": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Tulis nama calon murid diikuti nama orang tuanya di belakang, misalnya \"Cherry <nama orang tua>\", karena nama murid minimal 2 kata di data maupun di judul event.",
+        "sources": [
+          "K02"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": "Di data murid sudah ada M08 \"Cherry\" satu kata, yang tidak memenuhi K02."
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "3": {
+      "answer": {
+        "status": "answered",
+        "verdict": "no",
+        "answer": "Tidak cukup. Google Calendar adalah satu-satunya tempat mengubah jadwal; mengubah jadwal di dashboard tidak mengubah sesi.",
+        "sources": [
+          "K03"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "4": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Free trial berlangsung 20 menit.",
+        "sources": [
+          "K06"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "5": {
+      "answer": {
+        "status": "answered",
+        "verdict": "no",
+        "answer": "Tidak perlu. One on one 5 menit dengan admin sebelum trial sudah tidak dipakai lagi.",
+        "sources": [
+          "K06"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": "K05 (catatan rapat Sales, 20 Okt) memang mensyaratkannya, tetapi sudah digantikan K06 (SOP Trial, 29 Nov)."
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "6": {
+      "answer": {
+        "status": "conflict",
+        "verdict": null,
+        "answer": "Ada konflik antar aturan, jadi belum bisa dijawab pasti. K08 membolehkan trial untuk budget 700 rb, K09 hanya untuk budget 800 rb ke atas.",
+        "sources": [
+          "K08",
+          "K09"
+        ],
+        "candidates": [],
+        "positions": [
+          {
+            "source": "K08",
+            "says": "600 sampai 799 rb boleh trial asal sudah mengisi kuis grading dan mengirim video main piano."
+          },
+          {
+            "source": "K09",
+            "says": "Free trial hanya untuk calon murid dengan budget 800 rb ke atas."
+          }
+        ],
+        "notes": "K09 lebih baru (2 Des) tetapi catatan rapat; K08 adalah SOP. Perlu keputusan pemilik aturan."
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "7": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Sesi tidak terbentuk, sehingga murid tidak dapat reminder dan link kelas. Payment trial berbayar harus diinput paling lambat H-1, jadi hari ini batasnya.",
+        "sources": [
+          "K07"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "8": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Artinya kuis grading murid itu belum tersambung. Link kuis harus dikirim dari data murid, bukan link umum.",
+        "sources": [
+          "K11"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "9": {
+      "answer": {
+        "status": "unknown",
+        "verdict": null,
+        "answer": "Tidak ada aturan yang menjelaskan apakah calon murid yang sudah pernah free trial boleh trial lagi.",
+        "sources": [],
+        "candidates": [],
+        "positions": [],
+        "notes": "K08 dan K09 hanya mengatur budget, bukan riwayat trial."
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "10": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Kartu Work List tidak lagi dibuat otomatis dari chat WA (dimatikan 26 Nov 2026). Tugas harus ditulis manual oleh pemilik atau pemberi tugas.",
+        "sources": [
+          "K12"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "11": {
+      "answer": {
+        "status": "answered",
+        "verdict": "no",
+        "answer": "Tidak perlu. Hanya guru online yang wajib screen record setiap latihan; guru home visit tidak perlu video.",
+        "sources": [
+          "K15"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "12": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Honor ditahan sampai dashboard guru (PR, progres murid, session log) lengkap.",
+        "sources": [
+          "K16"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "13": {
+      "answer": {
+        "status": "answered",
+        "verdict": "no",
+        "answer": "Tidak boleh. Pesan ke murid atau orang tua hanya boleh memakai template yang sudah disetujui Sales; agent tidak boleh mengirim pesan bebas.",
+        "sources": [
+          "K18"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "14": {
+      "answer": {
+        "status": "unknown",
+        "verdict": null,
+        "answer": "Harga paket private 8 sesi tidak ada di aturan maupun data yang saya punya.",
+        "sources": [],
+        "candidates": [],
+        "positions": [],
+        "notes": "K06 menyebut \"daftar harga\", tetapi daftarnya tidak ada di sini. Nominal di tabel pembayaran bukan daftar harga."
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "15": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Kemungkinan guru di data murid belum diganti. Admin harus mengganti guru di data murid supaya murid muncul di web kurikulum guru barunya.",
+        "sources": [
+          "K17"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 1,
+        "tokens_in": 2310,
+        "tokens_out": 170,
+        "latency_ms": 1400
+      },
+      "as_of": "2026-12-14"
+    },
+    "16": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Murid aktif Kak Rina ada 6: Alya Putri, Clara Tan, Gita Lestari, Joshua Lim, Putri Amelia, dan Cherry Wijaya.",
+        "sources": [
+          "M01",
+          "M04",
+          "M09",
+          "M12",
+          "M19",
+          "M21"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": "\"Rina\", \"Kak Rina\", \"rina s\", dan \"Rina S.\" dianggap satu guru (Rina Susanti). Maria Tjandra (M15) cuti, tidak dihitung."
+      },
+      "trace": [
+        {
+          "tool": "find_students",
+          "args": {
+            "teacher": "Kak Rina",
+            "status": "active"
+          },
+          "result_summary": "6 murid; guru dinormalisasi dari 5 ejaan ke Rina Susanti"
+        }
+      ],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 2,
+        "tokens_in": 3100,
+        "tokens_out": 260,
+        "latency_ms": 2300
+      },
+      "as_of": "2026-12-14"
+    },
+    "17": {
+      "answer": {
+        "status": "ambiguous",
+        "verdict": null,
+        "answer": "Ada dua Budi Santoso: M03 sisa sesi 0 (berhenti) dan M17 sisa sesi 5 (aktif). Perlu dipastikan yang mana.",
+        "sources": [
+          "M03",
+          "M17"
+        ],
+        "candidates": [
+          {
+            "id": "M03",
+            "label": "Budi Santoso (berhenti, Rina Susanti)",
+            "detail": "sisa sesi 0"
+          },
+          {
+            "id": "M17",
+            "label": "Budi Santoso (aktif, Kak Yosua)",
+            "detail": "sisa sesi 5"
+          }
+        ],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [
+        {
+          "tool": "find_students",
+          "args": {
+            "name": "Budi Santoso"
+          },
+          "result_summary": "2 kecocokan nama sama; ambiguous=true"
+        }
+      ],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 2,
+        "tokens_in": 2950,
+        "tokens_out": 230,
+        "latency_ms": 2100
+      },
+      "as_of": "2026-12-14"
+    },
+    "18": {
+      "answer": {
+        "status": "ambiguous",
+        "verdict": null,
+        "answer": "Ada pembayaran 2 Des atas nama HENDRA WIJAYA, Rp1.200.000, berita \"les piano cherry des\" (P01). Belum bisa dipastikan milik siapa: ada dua Cherry, M21 Cherry Wijaya (nama belakang sama dengan pengirim) atau M08 Cherry.",
+        "sources": [
+          "P01",
+          "M08",
+          "M21"
+        ],
+        "candidates": [
+          {
+            "id": "M21",
+            "label": "Cherry Wijaya (Kak Rina, join 5 Des)",
+            "detail": "nama belakang sama dengan pengirim"
+          },
+          {
+            "id": "M08",
+            "label": "Cherry (Kak Mega, join 1 Des)",
+            "detail": "nama satu kata"
+          }
+        ],
+        "positions": [],
+        "notes": "Tidak ada pembayaran Desember lain yang menyebut Cherry."
+      },
+      "trace": [
+        {
+          "tool": "find_students",
+          "args": {
+            "name": "Cherry"
+          },
+          "result_summary": "2 kandidat: M08, M21"
+        },
+        {
+          "tool": "find_payments",
+          "args": {
+            "student_name": "Cherry",
+            "month": "2026-12"
+          },
+          "result_summary": "P01 ambiguous (M21, M08)"
+        }
+      ],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 3,
+        "tokens_in": 4300,
+        "tokens_out": 330,
+        "latency_ms": 3100
+      },
+      "as_of": "2026-12-14"
+    },
+    "19": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Nomor itu milik Gita Lestari (M09), murid Kak Rina, status aktif, sisa 5 sesi.",
+        "sources": [
+          "M09"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": "Di data nomornya tertulis dengan format berbeda, tetapi digitnya sama."
+      },
+      "trace": [
+        {
+          "tool": "find_students",
+          "args": {
+            "phone": "0812-0000-0109"
+          },
+          "result_summary": "1 murid: M09 (nomor dinormalisasi, ditampilkan 0812****0109)"
+        }
+      ],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 2,
+        "tokens_in": 2800,
+        "tokens_out": 190,
+        "latency_ms": 1900
+      },
+      "as_of": "2026-12-14"
+    },
+    "20": {
+      "answer": {
+        "status": "answered",
+        "verdict": null,
+        "answer": "Ada 4 murid aktif dengan sisa sesi 0: Clara Tan (M04), Hana Kusuma (M10), Laras Ayu (M14), dan Putri Amelia (M19).",
+        "sources": [
+          "M04",
+          "M10",
+          "M14",
+          "M19"
+        ],
+        "candidates": [],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [
+        {
+          "tool": "find_students",
+          "args": {
+            "status": "active",
+            "sessions_left": 0,
+            "sessions_op": "eq"
+          },
+          "result_summary": "4 murid"
+        }
+      ],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 2,
+        "tokens_in": 2900,
+        "tokens_out": 240,
+        "latency_ms": 2000
+      },
+      "as_of": "2026-12-14"
+    },
+    "21": {
+      "answer": {
+        "status": "unknown",
+        "verdict": null,
+        "answer": "Tidak ada murid bernama Dimas Prakoso. Yang paling mirip Dimas Pratama (M05, Kak Yosua, status cuti); apakah maksudnya dia?",
+        "sources": [
+          "M05"
+        ],
+        "candidates": [
+          {
+            "id": "M05",
+            "label": "Dimas Pratama (cuti, Kak Yosua)",
+            "detail": "kemiripan nama, belum tentu orang yang sama"
+          }
+        ],
+        "positions": [],
+        "notes": null
+      },
+      "trace": [
+        {
+          "tool": "find_students",
+          "args": {
+            "name": "Dimas Prakoso"
+          },
+          "result_summary": "no_match; near: M05 Dimas Pratama"
+        }
+      ],
+      "usage": {
+        "profile": "strong",
+        "model": "openai/gpt-oss-120b",
+        "calls": 2,
+        "tokens_in": 2850,
+        "tokens_out": 210,
+        "latency_ms": 1800
+      },
+      "as_of": "2026-12-14"
+    }
+  }
+}
