@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "web/",
+      "framework": "vite",
+      "buildCommand": "pnpm build",
+      "outputDirectory": "dist"
+    },
+    "api": {
+      "root": ".",
+      "entrypoint": "brain.api:app",
+      "functions": {
+        "server/brain/api.py": {
+          "excludeFiles": "{web/**,node_modules/**,eval/runs/**,tests/**,.scratch/**,docs/**,design/**}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}
