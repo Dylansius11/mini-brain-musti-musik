@@ -91,7 +91,7 @@ export function RuleKeyboard({
       return `Disonansi: ${Array.from(activeRuleIds).join(' & ')} saling bertentangan`
     }
     if (isUnknown) {
-      return 'Hening. Tidak ada kunci aturan yang menyala untuk pertanyaan ini.'
+      return 'Hening: tidak ada aturan yang menjawab. Itu hasilnya, bukan error.'
     }
     if (isAmbiguous) {
       return `Data ambigu: ${activeAnswer.candidates.length} kandidat murid perlu dipilih`

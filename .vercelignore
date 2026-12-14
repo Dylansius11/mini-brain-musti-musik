@@ -1,0 +1,12 @@
+.env*
+.vercel/
+.venv/
+.scratch/
+docs-private/
+eval/runs/
+eval/cache/
+node_modules/
+web/node_modules/
+web/dist/
+data/state/
+.git/

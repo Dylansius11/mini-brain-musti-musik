@@ -9,6 +9,7 @@ import { AnswerCard } from '../components/tanya/AnswerCard'
 import { RateLimitCard } from '../components/tanya/RateLimitCard'
 import { RuleKeyboard } from '../components/tanya/RuleKeyboard'
 import { Composer } from '../components/tanya/Composer'
+import { QuestionBoard } from '../components/tanya/QuestionBoard'
 import { StageReadout } from '../components/tanya/StageReadout'
 import { EvidencePanel } from '../components/tanya/EvidencePanel'
 import { KeyboardLoader } from '../components/ui/KeyboardLoader'
@@ -51,9 +52,10 @@ export function TanyaScreen({
   const [input, setInput] = useState('')
   const [thread, setThread] = useState<ThreadItem[]>(loadThread)
   const [hoveredRuleId, setHoveredRuleId] = useState<string | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null)
   const reduceMotion = useReducedMotion()
-  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const lastThreadId = useRef<string | null>(null)
 
   useEffect(() => {
     if (resetSignal > 0) {
@@ -172,17 +174,17 @@ export function TanyaScreen({
     submitQuestion(input)
   }
 
+  // Scroll to the start of the newest question so its answer is read from the top
+  // (scrolling to the page bottom used to push the keyboard and question list off screen).
   useEffect(() => {
-    if (thread.length > 0) {
-      bottomRef.current?.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'end',
-      })
-    }
-  }, [thread.length, askMutation.isPending, reduceMotion])
+    const latest = thread[thread.length - 1]
+    if (!latest || latest.id === lastThreadId.current) return
+    lastThreadId.current = latest.id
+    requestAnimationFrame(() => jumpToItem(latest.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread.length])
 
-  const ruleQuestions = questions.filter((q) => q.id <= 15)
-  const dataQuestions = questions.filter((q) => q.id > 15)
+  const askedTexts = new Set(thread.filter((t) => t.response).map((t) => t.question))
   const isEmpty = thread.length === 0
 
   // Latest resolved answer drives the Rule Keyboard honestly (reset while loading next answer)
@@ -267,17 +269,30 @@ export function TanyaScreen({
               <h1 className="text-xl font-extrabold tracking-tight text-text m-0">
                 Tanya Otak Mini
               </h1>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setThread([])
-                  setSelectedRuleId(null)
-                }}
-              >
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Bersihkan
-              </Button>
+              {confirmClear ? (
+                <div className="flex items-center gap-2 text-xs text-text-dim">
+                  <span>Hapus {thread.length} jawaban?</span>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>
+                    Batal
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setThread([])
+                      setSelectedRuleId(null)
+                      setConfirmClear(false)
+                    }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    Ya, mulai baru
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
+                  Percakapan baru
+                </Button>
+              )}
             </div>
             <p className="m-0 text-sm text-text-dim">
               Ketik di kotak bawah, atau pilih pertanyaan cepat. Percakapan tersimpan di browser ini.
@@ -365,79 +380,18 @@ export function TanyaScreen({
               </div>
             )
           })}
-          <div ref={bottomRef} />
+
         </section>
       )}
 
-      {/* 21 Sample Questions (always populated via static catalog fallback) */}
-      {isEmpty && (
-        <section aria-label="Contoh pertanyaan tim" className="space-y-6 pt-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
-            <h2 className="text-lg font-bold tracking-tight text-text m-0">
-              Pertanyaan tim
-            </h2>
-            <p className="text-xs sm:text-sm text-text-dim m-0">
-              Pilih satu pertanyaan untuk langsung menguji jawaban beserta sumbernya.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Aturan (01-15) -> 8 cols */}
-            <div className="lg:col-span-8 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-text-dim m-0">
-                  Aturan perusahaan
-                </h3>
-                <span className="font-mono text-xs text-text-faint">01 - 15</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {ruleQuestions.map((q) => (
-                  <button
-                    key={q.id}
-                    type="button"
-                    disabled={askMutation.isPending}
-                    onClick={() => submitQuestion(q.text)}
-                    className="group flex items-start gap-3 min-h-[48px] w-full rounded-[12px] border border-line bg-bg-1 px-3.5 py-2.5 text-left text-sm text-text transition-[transform,border-color,background-color] duration-150 hover:border-amber/45 hover:bg-bg-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-                  >
-                    <span className="font-mono text-xs font-bold text-text-faint group-hover:text-amber transition-colors shrink-0 pt-0.5 tabular-nums">
-                      {String(q.id).padStart(2, '0')}
-                    </span>
-                    <span className="leading-snug">{q.text}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Data (16-21) -> 4 cols */}
-            <div className="lg:col-span-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-amber m-0">
-                  Data murid & bayar
-                </h3>
-                <span className="font-mono text-xs text-text-faint">16 - 21</span>
-              </div>
-
-              <div className="space-y-2">
-                {dataQuestions.map((q) => (
-                  <button
-                    key={q.id}
-                    type="button"
-                    disabled={askMutation.isPending}
-                    onClick={() => submitQuestion(q.text)}
-                    className="group flex items-start gap-3 min-h-[48px] w-full rounded-[12px] border border-line bg-bg-1 px-3.5 py-2.5 text-left text-sm text-text transition-[transform,border-color,background-color] duration-150 hover:border-amber/45 hover:bg-bg-2 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-                  >
-                    <span className="font-mono text-xs font-bold text-amber/80 group-hover:text-amber transition-colors shrink-0 pt-0.5 tabular-nums">
-                      {String(q.id).padStart(2, '0')}
-                    </span>
-                    <span className="leading-snug">{q.text}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {/* All 21 team questions stay reachable, before and after the first answer */}
+      <QuestionBoard
+        questions={questions}
+        askedTexts={askedTexts}
+        disabled={askMutation.isPending}
+        onPick={submitQuestion}
+        collapsible={!isEmpty}
+      />
 
       {!isEmpty && (
         <Composer

@@ -143,10 +143,10 @@ export function StageReadout({
       ) : mode === 'unknown' ? (
         <div className="space-y-2">
           <p className="text-sm font-bold text-text m-0">
-            Tidak ada aturan atau data yang cocok.
+            Belum ada aturan atau data yang menjawab.
           </p>
           <p className="text-sm text-text-dim leading-relaxed m-0">
-            Semua 20 tuts aturan tetap diam. Otak Mini tidak mengarang harga atau kebijakan yang belum tercatat.
+            Tidak ada tuts yang menyala. Itu hasilnya, bukan error: Otak Mini memilih diam daripada mengarang harga atau kebijakan.
           </p>
         </div>
       ) : mode === 'ambiguous' && activeAnswer ? (

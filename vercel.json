@@ -9,7 +9,7 @@
     },
     "api": {
       "root": ".",
-      "entrypoint": "brain.api:app",
+      "entrypoint": "server.brain.api:app",
       "functions": {
         "server/brain/api.py": {
           "excludeFiles": "{web/**,node_modules/**,eval/runs/**,tests/**,.scratch/**,docs/**,design/**}"

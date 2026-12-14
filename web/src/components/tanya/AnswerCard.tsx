@@ -162,6 +162,19 @@ export function AnswerCard({
         {/* Main Answer Copy (streams in smoothly) */}
         <StreamingAnswerText text={answer.answer} animate={animate} />
 
+        {answer.status === 'unknown' && answer.candidates.length === 0 && (
+          <div className="rounded-[14px] border border-dashed border-line-strong bg-bg-2/50 px-4 py-3">
+            <p className="m-0 text-sm font-semibold text-text">
+              Ini hasil yang benar, bukan error.
+            </p>
+            <p className="m-0 mt-1 text-sm leading-relaxed text-text-dim">
+              Belum ada aturan atau data yang membahas hal ini, jadi Otak Mini memilih diam
+              daripada mengarang. Kalau ini seharusnya diatur, tulis keputusannya di chat tim
+              lalu proses lewat tab Aturan.
+            </p>
+          </div>
+        )}
+
         {/* Conflict Split View with visible seam */}
         {answer.status === 'conflict' && answer.positions.length >= 2 && (
           <div className="rounded-[14px] border border-st-conflict/35 bg-bg-2/70 p-4">
