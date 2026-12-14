@@ -67,11 +67,11 @@ All numbers below are real Groq free-tier measurements (real spend = Rp 0; cost 
 
 | Profile | Model | Completed runs | Mean Acc | Tokens/Q (in / out) | Cost/1,000 Q (USD) | Cost/1,000 Q (IDR) | After Approval |
 |---|---|---|---:|---:|---:|---:|---|
-| `strong` | `openai/gpt-oss-120b` | 15/21, 18/21 (2 complete; Run 3 has 15/21 cached) | 78.5% | 3,609 / 151 | $1.298 | Rp 21,420 | not run |
-| `alt` | `qwen/qwen3.8-27b` | 20/21 (1 complete; Run 2 has 20/21 cached, Run 3 has 0/21) | 95.2% | 4,423 / 151 | $4.142 | Rp 68,350 | not run |
+| `strong` | `openai/gpt-oss-120b` | 15/21, 18/21, 17/21 (3 complete) | 79.4% | 3,634 / 151 | $1.306 | Rp 21,556 | FAIL `[1, 4, 6, 7, 18]` (expected `[4, 6]`; before-effective Q4 failed facts) |
+| `alt` | `qwen/qwen3.8-27b` | 20/21, 20/21, 20/21 (3 complete) | 95.2% | 4,175 / 147 | $3.928 | Rp 64,812 | FAIL `[2, 4, 17, 18]` (expected `[4, 6]`) |
 | `cheap` | `openai/gpt-oss-20b` | 14/21, 16/21, 17/21 (3 complete) | 74.6% | 3,630 / 120 | $0.66 | Rp 10,895 | FAIL `[4, 6, 7, 9]` (expected `[4, 6]`) |
 
-On resumption, the client reported daily caps for both keys: `strong` primary at Run 3 Q15 and fallback at Q16; `alt` fallback at Run 2 Q20 and primary at Q21. The client rotated keys before stopping with `All configured API keys hit their daily limit.` Its output did not include the server's retry-after text. Neither after-approval evaluation ran. Partial runs are excluded from the summary and failure table.
+After a prior daily-cap stop, both profiles completed using a fresh fallback key. Neither after-approval check passed: both graded Q4 and Q6 after approval as correct, but their changed-ID sets differed from `[4, 6]`; strong also failed the before-effective Q4 facts check. No fallback daily-cap stop was reported during the final resumption.
 
 ### Anti-overfit variants (`eval/variants.yaml`, 12 paraphrases and new entities)
 
@@ -86,17 +86,18 @@ Verified live on `strong`: extracted 2/2 expected proposals (`p_01`: `set_status
 
 ## Failure analysis
 
-Current-config cached answers were graded against `eval/gold.yaml`; counts include completed runs only (strong: 2, alt: 1). Reasons are the grader's failed checks.
+Current-config cached answers were graded against `eval/gold.yaml`; counts include all 3 completed runs per profile. Reasons are the grader's failed checks.
 
 | Profile | Question | Failed runs | Grader reason |
 |---|---:|---:|---|
-| strong | 1 | 2/2 | verdict |
-| strong | 2 | 1/2 | facts |
-| strong | 3 | 1/2 | verdict |
-| strong | 7 | 2/2 | facts |
-| strong | 15 | 1/2 | facts |
-| strong | 19 | 2/2 | status, sources, facts |
-| alt | 6 | 1/1 | status, sources |
+| strong | 1 | 3/3 | verdict |
+| strong | 2 | 1/3 | facts |
+| strong | 3 | 2/3 | verdict |
+| strong | 7 | 3/3 | facts |
+| strong | 10 | 1/3 | facts |
+| strong | 15 | 1/3 | facts |
+| strong | 19 | 2/3 | status, sources, facts |
+| alt | 6 | 3/3 | status, sources |
 
 ## Known limits and observations
 
