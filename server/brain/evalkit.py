@@ -1,8 +1,10 @@
-"""Resumable evaluation runner, results builder, and markdown table formatter (SPEC 7)."""
+"""Resumable, parallel-safe evaluation runner with stale-cache guard (SPEC 7)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from brain.agent import BrainAgent
+from brain.agent import SYSTEM_PROMPT, TOOL_DEFINITIONS, BrainAgent
 from brain.config import AppConfig, ModelProfile
 from brain.grader import answer_changed, grade_answer
 from brain.llm import ModelClient
@@ -18,6 +20,7 @@ from brain.privacy import mask_phones_in_obj
 from brain.rules import RulesStore
 
 WIB = timezone(timedelta(hours=7))
+GRADER_VERSION = "v1"
 
 
 def load_eval_dataset(path: Path) -> dict[str, Any]:
@@ -25,7 +28,45 @@ def load_eval_dataset(path: Path) -> dict[str, Any]:
     return raw
 
 
-def _read_jsonl_cache(path: Path) -> dict[int, dict[str, Any]]:
+def compute_eval_config_hash(config: AppConfig, profile_id: str) -> str:
+    """Hash prompt, tools, seed rules, profile settings, and grader version to guard cache."""
+    prof = config.get_profile(profile_id)
+    rules_text = (config.data_dir / "rules.yaml").read_text(encoding="utf-8")
+    blob = json.dumps(
+        {
+            "grader_version": GRADER_VERSION,
+            "system_prompt": SYSTEM_PROMPT,
+            "tools": TOOL_DEFINITIONS,
+            "rules_sha256": hashlib.sha256(rules_text.encode("utf-8")).hexdigest(),
+            "profile": {
+                "id": prof.id,
+                "model": prof.model,
+                "temperature": prof.temperature,
+                "max_completion_tokens": prof.max_completion_tokens,
+                "reasoning_effort": prof.reasoning_effort,
+            },
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp_path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(tmp_path, path)
+
+
+def _read_jsonl_cache(
+    path: Path,
+    *,
+    expected_hash: str | None = None,
+) -> dict[int, dict[str, Any]]:
     cached: dict[int, dict[str, Any]] = {}
     if not path.exists():
         return cached
@@ -34,6 +75,8 @@ def _read_jsonl_cache(path: Path) -> dict[int, dict[str, Any]]:
         if not line:
             continue
         item = json.loads(line)
+        if expected_hash is not None and item.get("config_hash") != expected_hash:
+            continue
         cached[int(item["id"])] = item
     return cached
 
@@ -75,9 +118,71 @@ def _apply_expected_proposals(
         elif op == "amend":
             current = store.get_rule(rule_id, eff)
             current_text = current["text"] if current else ""
-            # Replace 20 menit with 25 menit cleanly when amending from gold spec
             new_text = current_text.replace("20 menit", "25 menit")
             store.append_version(rule_id, effective_from=eff, status="active", text=new_text)
+
+
+def merge_profile_summaries(
+    config: AppConfig,
+    *,
+    dataset_name: str = "gold",
+    as_of: str | None = None,
+    write: bool = True,
+) -> dict[str, Any] | None:
+    """Merge per-profile summary files into eval/results.json atomically."""
+    runs_dir = config.eval_dir / "runs"
+    prefix = f"summary_{dataset_name}_"
+    summary_files = sorted(runs_dir.glob(f"{prefix}*.json")) if runs_dir.exists() else []
+    if not summary_files:
+        return None
+
+    by_profile: dict[str, dict[str, Any]] = {}
+    resolved_as_of = as_of or config.today
+    max_runs = 0
+
+    for path in summary_files:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        entry = data["model_entry"]
+        pid = str(entry["profile"])
+        if data.get("as_of"):
+            resolved_as_of = str(data["as_of"])
+        max_runs = max(max_runs, len(entry.get("runs", [])))
+
+        # Attach per-profile after_approval summary if present (gold only)
+        if dataset_name == "gold":
+            aa_path = runs_dir / f"after_approval_summary_{pid}.json"
+            if aa_path.exists():
+                aa_data = json.loads(aa_path.read_text(encoding="utf-8"))
+                entry = {
+                    **entry,
+                    "after_approval": {
+                        "changed": aa_data["changed"],
+                        "ok": aa_data["ok"],
+                    },
+                }
+        by_profile[pid] = entry
+
+    ordered_models: list[dict[str, Any]] = []
+    for pid in config.eval_profiles:
+        if pid in by_profile:
+            ordered_models.append(by_profile[pid])
+    for pid, entry in by_profile.items():
+        if pid not in config.eval_profiles:
+            ordered_models.append(entry)
+
+    payload = {
+        "generated_at": datetime.now(WIB).isoformat(timespec="seconds"),
+        "as_of": resolved_as_of,
+        "runs_per_model": max_runs,
+        "usd_idr": config.usd_idr,
+        "models": ordered_models,
+    }
+    if write:
+        results_path = config.eval_dir / (
+            "variants_results.json" if dataset_name == "variants" else "results.json"
+        )
+        _atomic_write_json(results_path, payload)
+    return payload
 
 
 def run_eval(
@@ -91,7 +196,7 @@ def run_eval(
     force: bool = False,
     log_fn: Any = None,
 ) -> dict[str, Any]:
-    """Run resumable evaluation across profiles and runs; writes eval/results.json for gold."""
+    """Run resumable, parallel-safe evaluation across profiles and runs."""
     dataset_path = config.eval_dir / (
         "variants.yaml" if dataset_name == "variants" else "gold.yaml"
     )
@@ -104,25 +209,15 @@ def run_eval(
     runs_dir = config.eval_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load existing results.json if doing a partial profile run on gold so we preserve other models.
-    results_path = config.eval_dir / (
-        "variants_results.json" if dataset_name == "variants" else "results.json"
-    )
-    existing_models: dict[str, dict[str, Any]] = {}
-    if results_path.exists() and only_ids is None:
-        prev = json.loads(results_path.read_text(encoding="utf-8"))
-        for m in prev.get("models", []):
-            existing_models[m["profile"]] = m
+    run_entries: list[dict[str, Any]] = []
 
-    # Always evaluate baseline against clean seed rules (no overlay).
     with tempfile.TemporaryDirectory() as tmpdir:
         seed_store = RulesStore(config.data_dir / "rules.yaml", Path(tmpdir) / "overlay.yaml")
         agent = BrainAgent(config, llm, seed_store)
 
-        model_entries: dict[str, dict[str, Any]] = dict(existing_models)
-
         for profile_id in profiles:
             prof = config.get_profile(profile_id)
+            cfg_hash = compute_eval_config_hash(config, profile_id)
             run_summaries: list[dict[str, Any]] = []
             total_in_all = 0
             total_out_all = 0
@@ -132,7 +227,7 @@ def run_eval(
                 cache_path = runs_dir / f"{dataset_name}_{profile_id}_run{run_num}.jsonl"
                 if force and cache_path.exists():
                     cache_path.unlink()
-                cache = _read_jsonl_cache(cache_path)
+                cache = _read_jsonl_cache(cache_path, expected_hash=cfg_hash)
 
                 per_question: list[dict[str, Any]] = []
                 run_in = 0
@@ -160,6 +255,7 @@ def run_eval(
                             "as_of": as_of,
                             "profile": profile_id,
                             "model": resp.usage.model,
+                            "config_hash": cfg_hash,
                             "answer": resp.answer.model_dump(mode="json"),
                             "trace": [t.model_dump(mode="json") for t in resp.trace],
                             "usage": resp.usage.model_dump(mode="json"),
@@ -217,33 +313,31 @@ def run_eval(
                 "cost_usd_per_1000": cost_usd,
                 "cost_idr_per_1000": cost_idr,
             }
-            if profile_id in existing_models and "after_approval" in existing_models[profile_id]:
-                entry["after_approval"] = existing_models[profile_id]["after_approval"]
-            model_entries[profile_id] = entry
+            run_entries.append(entry)
 
-    # Preserve profile order from config.eval_profiles
-    ordered_models: list[dict[str, Any]] = []
-    for pid in config.eval_profiles:
-        if pid in model_entries:
-            ordered_models.append(model_entries[pid])
-    for pid, entry in model_entries.items():
-        if pid not in config.eval_profiles:
-            ordered_models.append(entry)
+            if only_ids is None:
+                summary_path = runs_dir / f"summary_{dataset_name}_{prof.id}.json"
+                _atomic_write_json(
+                    summary_path,
+                    {
+                        "as_of": as_of,
+                        "config_hash": cfg_hash,
+                        "model_entry": entry,
+                    },
+                )
 
-    payload = {
+    if only_ids is None:
+        merged = merge_profile_summaries(config, dataset_name=dataset_name, as_of=as_of, write=True)
+        if merged is not None:
+            return merged
+
+    return {
         "generated_at": datetime.now(WIB).isoformat(timespec="seconds"),
         "as_of": as_of,
         "runs_per_model": runs,
         "usd_idr": config.usd_idr,
-        "models": ordered_models,
+        "models": run_entries,
     }
-
-    if only_ids is None:
-        results_path.write_text(
-            json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-    return payload
 
 
 def run_after_approval_eval(
@@ -256,6 +350,7 @@ def run_after_approval_eval(
 ) -> dict[str, Any]:
     """Apply expected proposals in temp overlay, re-ask all 21 at 2026-12-15, check changed."""
     pid = profile_id or config.default_profile
+    cfg_hash = compute_eval_config_hash(config, pid)
     gold = load_eval_dataset(config.eval_dir / "gold.yaml")
     after_cfg = gold["after_approval"]
     as_of_after = str(after_cfg["as_of"])
@@ -265,14 +360,13 @@ def run_after_approval_eval(
     runs_dir = config.eval_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load run 1 baseline cache (or run baseline if missing)
     baseline_cache_path = runs_dir / f"gold_{pid}_run1.jsonl"
-    baseline_cache = _read_jsonl_cache(baseline_cache_path)
+    baseline_cache = _read_jsonl_cache(baseline_cache_path, expected_hash=cfg_hash)
 
     after_cache_path = runs_dir / f"after_approval_{pid}.jsonl"
     if force and after_cache_path.exists():
         after_cache_path.unlink()
-    after_cache = _read_jsonl_cache(after_cache_path)
+    after_cache = _read_jsonl_cache(after_cache_path, expected_hash=cfg_hash)
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = Path(tmpdir)
@@ -306,6 +400,7 @@ def run_after_approval_eval(
                     "as_of": str(gold["as_of"]),
                     "profile": pid,
                     "model": b_resp.usage.model,
+                    "config_hash": cfg_hash,
                     "answer": b_resp.answer.model_dump(mode="json"),
                     "trace": [t.model_dump(mode="json") for t in b_resp.trace],
                     "usage": b_resp.usage.model_dump(mode="json"),
@@ -330,6 +425,7 @@ def run_after_approval_eval(
                     "as_of": as_of_after,
                     "profile": pid,
                     "model": a_resp.usage.model,
+                    "config_hash": cfg_hash,
                     "answer": a_resp.answer.model_dump(mode="json"),
                     "trace": [t.model_dump(mode="json") for t in a_resp.trace],
                     "usage": a_resp.usage.model_dump(mode="json"),
@@ -348,7 +444,6 @@ def run_after_approval_eval(
                         f"  Q{qid:02d} after_approval grade={'PASS' if g.passed else g.failed}"
                     )
 
-        # Also verify before_effective (as_of 2026-12-14 with approved overlay)
         before_eff_cfg = after_cfg.get("before_effective")
         before_eff_ok = True
         before_eff_grades: list[dict[str, Any]] = []
@@ -372,6 +467,7 @@ def run_after_approval_eval(
     ok = (changed_ids == expected_changed) and answers_ok and before_eff_ok
     summary = {
         "profile": pid,
+        "config_hash": cfg_hash,
         "changed": changed_ids,
         "expected_changed": expected_changed,
         "after_answers": after_grades,
@@ -379,18 +475,8 @@ def run_after_approval_eval(
         "ok": ok,
     }
 
-    # Persist into eval/results.json if present
-    results_path = config.eval_dir / "results.json"
-    if results_path.exists():
-        data = json.loads(results_path.read_text(encoding="utf-8"))
-        for m in data.get("models", []):
-            if m["profile"] == pid:
-                m["after_approval"] = {"changed": changed_ids, "ok": ok}
-        results_path.write_text(
-            json.dumps(data, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-
+    _atomic_write_json(runs_dir / f"after_approval_summary_{pid}.json", summary)
+    merge_profile_summaries(config, dataset_name="gold", write=True)
     return summary
 
 

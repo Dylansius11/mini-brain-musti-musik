@@ -116,7 +116,7 @@ class AppConfig:
             raise KeyError(f"Unknown model profile: {key}")
         return self.profiles[key]
 
-    def get_api_keys(self) -> list[tuple[str, str]]:
+    def get_api_keys(self, prefer: str = "primary") -> list[tuple[str, str]]:
         """Return configured (env_name, secret_value) pairs from env first, .env as fallback."""
         _load_local_dotenv(self.root)
         keys: list[tuple[str, str]] = []
@@ -127,6 +127,8 @@ class AppConfig:
             fallback = os.getenv(self.provider.fallback_key_env, "").strip()
             if fallback and fallback != primary:
                 keys.append((self.provider.fallback_key_env, fallback))
+        if prefer.strip().lower() == "fallback" and len(keys) >= 2:
+            return [keys[1], keys[0]]
         return keys
 
 

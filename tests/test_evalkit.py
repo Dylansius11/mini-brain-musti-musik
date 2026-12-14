@@ -109,3 +109,23 @@ def test_run_eval_resumes_from_jsonl_cache(tmp_path: Path) -> None:
     res2 = run_eval(tmp_cfg, llm, profiles=["strong"], runs=1, only_ids={4})
     assert calls == 1
     assert res2["models"][0]["runs"][0]["correct"] == 1
+
+    # Corrupt config_hash in cache -> stale-cache guard must recompute!
+    cache_file = tmp_path / "eval" / "runs" / "gold_strong_run1.jsonl"
+    rec = json.loads(cache_file.read_text(encoding="utf-8").strip())
+    rec["config_hash"] = "stale_hash_0000"
+    cache_file.write_text(json.dumps(rec) + "\n", encoding="utf-8")
+
+    res3 = run_eval(tmp_cfg, llm, profiles=["strong"], runs=1, only_ids={4})
+    assert calls == 2
+    assert res3["models"][0]["runs"][0]["correct"] == 1
+
+
+def test_key_order_preference_and_parallel_merge(tmp_path: Path, monkeypatch: object) -> None:
+    cfg = load_config()
+    monkeypatch.setenv("GROQ_API_KEY", "test-primary")  # type: ignore[attr-defined]
+    monkeypatch.setenv("GROQ_API_KEY_FALLBACK", "test-fallback")  # type: ignore[attr-defined]
+    p_order = [n for n, _ in cfg.get_api_keys(prefer="primary")]
+    f_order = [n for n, _ in cfg.get_api_keys(prefer="fallback")]
+    assert p_order == ["GROQ_API_KEY", "GROQ_API_KEY_FALLBACK"]
+    assert f_order == ["GROQ_API_KEY_FALLBACK", "GROQ_API_KEY"]
