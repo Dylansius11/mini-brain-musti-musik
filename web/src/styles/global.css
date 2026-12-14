@@ -1,0 +1,258 @@
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg);
+    background-image: radial-gradient(
+      900px 440px at 50% -60px,
+      rgba(242, 174, 75, 0.065),
+      transparent 72%
+    );
+    background-repeat: no-repeat;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+  }
+}
+
+.staff-backdrop {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(247, 245, 240, 0.035) 0px,
+    rgba(247, 245, 240, 0.035) 1px,
+    transparent 1px,
+    transparent 14px
+  );
+  background-size: 100% 70px;
+  background-repeat: no-repeat;
+  background-position: 0 22px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-surface {
+  background-color: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  transition: border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-surface-interactive:hover {
+    border-color: rgba(242, 174, 75, 0.4);
+    box-shadow: 0 0 0 1px var(--amber-glow), 0 8px 40px -12px var(--amber-glow);
+  }
+}
+
+/* Piano key chips */
+.key-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 9px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  border-radius: 4px 4px 6px 6px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 80ms var(--ease-out), box-shadow 80ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.key-chip-white {
+  background-color: #f7f5f0;
+  color: var(--ink);
+  box-shadow: 0 3px 0 0 #ccc8be, 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+}
+
+.key-chip-black {
+  background-color: #080808;
+  color: #f7f5f0;
+  border-top: 1px solid var(--amber);
+  border-left: 1px solid rgba(247, 245, 240, 0.14);
+  border-right: 1px solid rgba(247, 245, 240, 0.14);
+  box-shadow: 0 3px 0 0 #2b2926, 0 4px 10px -2px rgba(0, 0, 0, 0.65);
+}
+
+.key-chip-amber {
+  background-color: var(--amber);
+  color: var(--ink);
+  box-shadow: 0 3px 0 0 #b3741c, 0 4px 12px -2px rgba(242, 174, 75, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-chip-white:hover {
+    background-color: #ffffff;
+  }
+  .key-chip-black:hover {
+    background-color: #151412;
+  }
+  .key-chip-amber:hover {
+    background-color: var(--amber-hi);
+  }
+}
+
+.key-chip:active,
+.key-chip[data-pressed="true"] {
+  transform: translateY(2px);
+}
+
+.key-chip-white:active,
+.key-chip-white[data-pressed="true"] {
+  box-shadow: 0 1px 0 0 #ccc8be;
+}
+
+.key-chip-black:active,
+.key-chip-black[data-pressed="true"] {
+  box-shadow: 0 1px 0 0 #2b2926;
+}
+
+.key-chip-amber:active,
+.key-chip-amber[data-pressed="true"] {
+  box-shadow: 0 1px 0 0 #b3741c;
+}
+
+/* Keyboard loader wave */
+@keyframes pianoKeyWave {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.86;
+  }
+  30% {
+    transform: translateY(3px);
+    opacity: 1;
+    background-color: var(--amber);
+  }
+  58% {
+    transform: translateY(0);
+    opacity: 0.92;
+  }
+}
+
+.loader-key-wave {
+  animation: pianoKeyWave 1.2s var(--ease-out) infinite;
+}
+
+/* Status badge glow pulse once */
+@keyframes statusPulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--pulse-color, var(--amber-glow));
+  }
+  60% {
+    box-shadow: 0 0 0 8px rgba(242, 174, 75, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 174, 75, 0);
+  }
+}
+
+.status-pulse-once {
+  animation: statusPulse 420ms var(--ease-out) 1;
+}
+
+/* Rule updated pulse */
+@keyframes okRowPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(189, 235, 58, 0.45);
+    border-color: rgba(189, 235, 58, 0.85);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(189, 235, 58, 0);
+    border-color: rgba(189, 235, 58, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(189, 235, 58, 0);
+    border-color: var(--line);
+  }
+}
+
+.ok-row-pulse {
+  animation: okRowPulse 950ms var(--ease-out) 1;
+}
+
+/* Radix Popover origin-aware animation */
+.radix-popover-content {
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: popoverEnter 170ms var(--ease-out);
+}
+
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Custom subtle scrollbars */
+.scroll-x-hint {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 245, 240, 0.2) transparent;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-key-wave,
+  .status-pulse-once,
+  .ok-row-pulse,
+  .radix-popover-content {
+    animation: none !important;
+  }
+
+  .key-chip,
+  .card-surface {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #101010;
+  --bg-1: #161616;
+  --bg-2: #1E1E1E;
+  --bg-3: #262626;
+  --line: rgba(247, 245, 240, 0.09);
+  --line-strong: rgba(247, 245, 240, 0.18);
+  --text: #F7F5F0;
+  --text-dim: #AAA9A5;
+  --text-faint: #74736F;
+  --amber: #F2AE4B;
+  --amber-hi: #F7C377;
+  --amber-lo: #D98F2B;
+  --amber-glow: rgba(242, 174, 75, 0.32);
+  --ink: #101010;
+  --st-unknown: #AAA9A5;
+  --st-conflict: #FF7A66;
+  --st-ambiguous: #8DB9FF;
+  --ok: #BDEB3A;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-dim: var(--text-dim);
+  --color-text-faint: var(--text-faint);
+  --color-amber: var(--amber);
+  --color-amber-hi: var(--amber-hi);
+  --color-amber-lo: var(--amber-lo);
+  --color-ink: var(--ink);
+  --color-st-unknown: var(--st-unknown);
+  --color-st-conflict: var(--st-conflict);
+  --color-st-ambiguous: var(--st-ambiguous);
+  --color-ok: var(--ok);
+
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+
+  --font-sans: "Montserrat Variable", "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+}
