@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
+import { api } from './api/client'
 import { AppShell, type NavTab } from './components/layout/AppShell'
 import { TooltipProvider } from './components/ui/Overlay'
 import { KitScreen } from './screens/KitScreen'
+import { TanyaScreen } from './screens/TanyaScreen'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,11 +25,28 @@ function getInitialTab(): NavTab {
   return 'tanya'
 }
 
-export function App() {
+function AppInner() {
   const [activeTab, setActiveTab] = useState<NavTab>(getInitialTab)
+  const [resetSignal, setResetSignal] = useState(0)
   const isKitMode =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('kit') === '1'
+
+  const configQuery = useQuery({
+    queryKey: ['config'],
+    queryFn: () => api.getConfig(),
+    staleTime: 300_000,
+    retry: 0,
+  })
+
+  const today = configQuery.data?.today ?? '2026-12-14'
+  const [asOf, setAsOf] = useState<string>(today)
+
+  useEffect(() => {
+    if (configQuery.data?.today) {
+      setAsOf((current) => (current === '2026-12-14' ? configQuery.data!.today : current))
+    }
+  }, [configQuery.data?.today])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -58,23 +77,40 @@ export function App() {
   }
 
   return (
+    <AppShell
+      activeTab={activeTab}
+      onTabChange={handleTabChange}
+      onResetComplete={() => {
+        setAsOf(today)
+        setResetSignal((n) => n + 1)
+      }}
+    >
+      {isKitMode ? (
+        <KitScreen />
+      ) : activeTab === 'tanya' ? (
+        <TanyaScreen
+          asOf={asOf}
+          today={today}
+          onAsOfChange={setAsOf}
+          resetSignal={resetSignal}
+        />
+      ) : (
+        <section className="py-12">
+          <h1 className="text-[2rem] font-extrabold tracking-tight">
+            Halaman <span className="text-amber">{activeTab}</span>
+          </h1>
+        </section>
+      )}
+    </AppShell>
+  )
+}
+
+export function App() {
+  return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <AppShell activeTab={activeTab} onTabChange={handleTabChange}>
-            {isKitMode ? (
-              <KitScreen />
-            ) : (
-              <section className="py-12">
-                <h1 className="text-[2rem] font-extrabold tracking-tight">
-                  Otak Mini <span className="text-amber">Musti Musik</span>
-                </h1>
-                <p className="mt-2 text-text-dim">
-                  Halaman aktif: <span className="font-mono text-text">{activeTab}</span>
-                </p>
-              </section>
-            )}
-          </AppShell>
+          <AppInner />
         </TooltipProvider>
       </QueryClientProvider>
     </MotionConfig>
