@@ -1,0 +1,940 @@
+{
+  "generated_at": "2026-12-14T15:25:27+07:00",
+  "as_of": "2026-12-14",
+  "runs_per_model": 3,
+  "usd_idr": 16500.0,
+  "models": [
+    {
+      "profile": "strong",
+      "model": "openai/gpt-oss-120b",
+      "label": "GPT-OSS 120B",
+      "runs": [
+        {
+          "run": 1,
+          "correct": 15,
+          "total": 21,
+          "accuracy": 0.714,
+          "tokens_in": 74269,
+          "tokens_out": 3088,
+          "per_question": [
+            {
+              "id": 1,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "verdict"
+              ]
+            },
+            {
+              "id": 2,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 3,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "verdict"
+              ]
+            },
+            {
+              "id": 4,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 5,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 6,
+              "pass": true,
+              "status": "conflict",
+              "failed": []
+            },
+            {
+              "id": 7,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 8,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 9,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 10,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 11,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 12,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 13,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 14,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 15,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 16,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 17,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 18,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 19,
+              "pass": false,
+              "status": "unknown",
+              "failed": [
+                "status",
+                "sources",
+                "facts"
+              ]
+            },
+            {
+              "id": 20,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 21,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "correct": 18,
+          "total": 21,
+          "accuracy": 0.857,
+          "tokens_in": 77304,
+          "tokens_out": 3264,
+          "per_question": [
+            {
+              "id": 1,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "verdict"
+              ]
+            },
+            {
+              "id": 2,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 3,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 4,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 5,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 6,
+              "pass": true,
+              "status": "conflict",
+              "failed": []
+            },
+            {
+              "id": 7,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 8,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 9,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 10,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 11,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 12,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 13,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 14,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 15,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 16,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 17,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 18,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 19,
+              "pass": false,
+              "status": "unknown",
+              "failed": [
+                "status",
+                "sources",
+                "facts"
+              ]
+            },
+            {
+              "id": 20,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 21,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            }
+          ]
+        }
+      ],
+      "mean_accuracy": 0.785,
+      "tokens_per_question": {
+        "in": 3609,
+        "out": 151
+      },
+      "cost_usd_per_1000": 1.298,
+      "cost_idr_per_1000": 21420
+    },
+    {
+      "profile": "alt",
+      "model": "qwen/qwen3.8-27b",
+      "label": "Qwen 3.8 27B",
+      "runs": [
+        {
+          "run": 1,
+          "correct": 20,
+          "total": 21,
+          "accuracy": 0.952,
+          "tokens_in": 92877,
+          "tokens_out": 3178,
+          "per_question": [
+            {
+              "id": 1,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 2,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 3,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 4,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 5,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 6,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "status",
+                "sources"
+              ]
+            },
+            {
+              "id": 7,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 8,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 9,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 10,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 11,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 12,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 13,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 14,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 15,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 16,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 17,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 18,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 19,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 20,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 21,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            }
+          ]
+        }
+      ],
+      "mean_accuracy": 0.952,
+      "tokens_per_question": {
+        "in": 4423,
+        "out": 151
+      },
+      "cost_usd_per_1000": 4.142,
+      "cost_idr_per_1000": 68350
+    },
+    {
+      "profile": "cheap",
+      "model": "openai/gpt-oss-20b",
+      "label": "GPT-OSS 20B",
+      "runs": [
+        {
+          "run": 1,
+          "correct": 14,
+          "total": 21,
+          "accuracy": 0.667,
+          "tokens_in": 73695,
+          "tokens_out": 2404,
+          "per_question": [
+            {
+              "id": 1,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 2,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 3,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 4,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 5,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 6,
+              "pass": false,
+              "status": "unknown",
+              "failed": [
+                "status",
+                "sources"
+              ]
+            },
+            {
+              "id": 7,
+              "pass": false,
+              "status": "unknown",
+              "failed": [
+                "status",
+                "sources",
+                "facts"
+              ]
+            },
+            {
+              "id": 8,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 9,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "status"
+              ]
+            },
+            {
+              "id": 10,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 11,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 12,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 13,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 14,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 15,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 16,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "sources",
+                "sources_exact"
+              ]
+            },
+            {
+              "id": 17,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 18,
+              "pass": false,
+              "status": "ambiguous",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 19,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 20,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 21,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "correct": 16,
+          "total": 21,
+          "accuracy": 0.762,
+          "tokens_in": 76246,
+          "tokens_out": 2652,
+          "per_question": [
+            {
+              "id": 1,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 2,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 3,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 4,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 5,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 6,
+              "pass": true,
+              "status": "conflict",
+              "failed": []
+            },
+            {
+              "id": 7,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 8,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 9,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 10,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 11,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 12,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 13,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 14,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 15,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 16,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "sources",
+                "sources_exact"
+              ]
+            },
+            {
+              "id": 17,
+              "pass": false,
+              "status": "ambiguous",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 18,
+              "pass": false,
+              "status": "ambiguous",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 19,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 20,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 21,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "correct": 17,
+          "total": 21,
+          "accuracy": 0.81,
+          "tokens_in": 78747,
+          "tokens_out": 2530,
+          "per_question": [
+            {
+              "id": 1,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 2,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 3,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 4,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 5,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 6,
+              "pass": true,
+              "status": "conflict",
+              "failed": []
+            },
+            {
+              "id": 7,
+              "pass": false,
+              "status": "unknown",
+              "failed": [
+                "status",
+                "sources",
+                "facts"
+              ]
+            },
+            {
+              "id": 8,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 9,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 10,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 11,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 12,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 13,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "facts"
+              ]
+            },
+            {
+              "id": 14,
+              "pass": true,
+              "status": "unknown",
+              "failed": []
+            },
+            {
+              "id": 15,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 16,
+              "pass": false,
+              "status": "answered",
+              "failed": [
+                "sources",
+                "sources_exact"
+              ]
+            },
+            {
+              "id": 17,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 18,
+              "pass": true,
+              "status": "ambiguous",
+              "failed": []
+            },
+            {
+              "id": 19,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 20,
+              "pass": true,
+              "status": "answered",
+              "failed": []
+            },
+            {
+              "id": 21,
+              "pass": false,
+              "status": "unknown",
+              "failed": [
+                "sources"
+              ]
+            }
+          ]
+        }
+      ],
+      "mean_accuracy": 0.746,
+      "tokens_per_question": {
+        "in": 3630,
+        "out": 120
+      },
+      "cost_usd_per_1000": 0.66,
+      "cost_idr_per_1000": 10895,
+      "after_approval": {
+        "changed": [
+          4,
+          6,
+          7,
+          9
+        ],
+        "ok": false
+      }
+    }
+  ]
+}
