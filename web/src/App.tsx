@@ -7,6 +7,7 @@ import { TooltipProvider } from './components/ui/Overlay'
 import { KitScreen } from './screens/KitScreen'
 import { TanyaScreen } from './screens/TanyaScreen'
 import { DataScreen } from './screens/DataScreen'
+import { AturanScreen } from './screens/AturanScreen'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -97,6 +98,13 @@ function AppInner() {
         />
       ) : activeTab === 'data' ? (
         <DataScreen />
+      ) : activeTab === 'aturan' ? (
+        <AturanScreen
+          asOf={asOf}
+          today={today}
+          onAsOfChange={setAsOf}
+          resetSignal={resetSignal}
+        />
       ) : (
         <section className="py-12">
           <h1 className="text-[2rem] font-extrabold tracking-tight">
