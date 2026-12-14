@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "model": {
+    "profile": "strong",
+    "label": "GPT-OSS 120B"
+  },
+  "rules": 20,
+  "students": 22,
+  "payments": 5
+}

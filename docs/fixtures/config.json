@@ -1,0 +1,18 @@
+{
+  "default_profile": "strong",
+  "profiles": [
+    {
+      "id": "strong",
+      "label": "GPT-OSS 120B"
+    },
+    {
+      "id": "alt",
+      "label": "Qwen 3.8 27B"
+    },
+    {
+      "id": "cheap",
+      "label": "GPT-OSS 20B"
+    }
+  ],
+  "today": "2026-12-14"
+}

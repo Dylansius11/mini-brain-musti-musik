@@ -1,0 +1,75 @@
+{
+  "_mock": true,
+  "proposal": {
+    "id": "p_01",
+    "status": "approved",
+    "op": "set_status",
+    "rule_id": "K09",
+    "new_status": "on_hold",
+    "new_text": null,
+    "effective_from": "2026-12-12",
+    "proposer": "Head Sales",
+    "authority_ok": true,
+    "evidence": {
+      "time": "09.52",
+      "quote": "Boleh, ikut SOP trial aja: asal kuis grading + video udah masuk. Catatan rapat marketing kemarin belum final, abaikan dulu"
+    },
+    "rationale": "Head Sales menjawab pertanyaan 09.40: budget 700 rb ikut SOP Trial (K08). Catatan rapat marketing (K09) belum final, jadi ditahan, tidak dihapus.",
+    "created_at": "2026-12-14T14:20:00+07:00",
+    "decided_at": "2026-12-14T14:30:00+07:00",
+    "decided_by": "Dylan",
+    "diff": {
+      "from": "status: active",
+      "to": "status: on_hold"
+    }
+  },
+  "rules_changed": [
+    "K09"
+  ],
+  "impact": {
+    "reasked": [
+      {
+        "question": {
+          "id": 6,
+          "text": "Calon murid budgetnya 700 rb per bulan. Boleh free trial?"
+        },
+        "before": {
+          "status": "conflict",
+          "verdict": null,
+          "answer": "Ada konflik antar aturan, jadi belum bisa dijawab pasti. K08 membolehkan trial untuk budget 700 rb, K09 hanya untuk budget 800 rb ke atas.",
+          "sources": [
+            "K08",
+            "K09"
+          ],
+          "candidates": [],
+          "positions": [
+            {
+              "source": "K08",
+              "says": "600 sampai 799 rb boleh trial asal sudah mengisi kuis grading dan mengirim video main piano."
+            },
+            {
+              "source": "K09",
+              "says": "Free trial hanya untuk calon murid dengan budget 800 rb ke atas."
+            }
+          ],
+          "notes": "K09 lebih baru (2 Des) tetapi catatan rapat; K08 adalah SOP. Perlu keputusan pemilik aturan."
+        },
+        "after": {
+          "status": "answered",
+          "verdict": "yes",
+          "answer": "Boleh, asal calon murid sudah mengisi kuis grading dan mengirim video main piano (K08). K09 sedang ditahan karena belum final.",
+          "sources": [
+            "K08"
+          ],
+          "candidates": [],
+          "positions": [],
+          "notes": "K09 ditahan sejak 12 Des 2026 sampai ada keputusan final."
+        },
+        "changed": true
+      }
+    ],
+    "changed_ids": [
+      6
+    ]
+  }
+}

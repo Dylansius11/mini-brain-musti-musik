@@ -1,0 +1,432 @@
+{
+  "rows": [
+    {
+      "id": "M01",
+      "name": "Alya Putri",
+      "phone": "081200000101",
+      "phone_masked": "0812****0101",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "active",
+      "sessions_left": 6,
+      "join": "2026-08-03",
+      "raw": {
+        "name": "Alya Putri",
+        "phone": "081200000101",
+        "teacher": "Kak Rina",
+        "status": "aktif",
+        "join": "2026-08-03"
+      },
+      "flags": []
+    },
+    {
+      "id": "M02",
+      "name": "Bagas Nugroho",
+      "phone": "081200000102",
+      "phone_masked": "0812****0102",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "active",
+      "sessions_left": 2,
+      "join": "2026-09-03",
+      "raw": {
+        "name": "Bagas Nugroho",
+        "phone": "+62 812-0000-0102",
+        "teacher": "Yosua",
+        "status": "Aktif",
+        "join": "03/09/2026"
+      },
+      "flags": [
+        "date_ambiguous_dmy"
+      ]
+    },
+    {
+      "id": "M03",
+      "name": "Budi Santoso",
+      "phone": "081200000103",
+      "phone_masked": "0812****0103",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "stopped",
+      "sessions_left": 0,
+      "join": "2026-05-12",
+      "raw": {
+        "name": "Budi Santoso",
+        "phone": "6281200000103",
+        "teacher": "rina s",
+        "status": "berhenti",
+        "join": "2026-05-12"
+      },
+      "flags": [
+        "duplicate_name"
+      ]
+    },
+    {
+      "id": "M04",
+      "name": "Clara Tan",
+      "phone": "081200000104",
+      "phone_masked": "0812****0104",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "active",
+      "sessions_left": 0,
+      "join": "2026-10-01",
+      "raw": {
+        "name": "Clara Tan",
+        "phone": "0812 0000 0104",
+        "teacher": "Kak Rina",
+        "status": "AKTIF",
+        "join": "2026-10-01"
+      },
+      "flags": []
+    },
+    {
+      "id": "M05",
+      "name": "Dimas Pratama",
+      "phone": "081200000105",
+      "phone_masked": "0812****0105",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "paused",
+      "sessions_left": 4,
+      "join": "2026-07-20",
+      "raw": {
+        "name": "Dimas Pratama",
+        "phone": "081200000105",
+        "teacher": "Kak Yosua",
+        "status": "cuti",
+        "join": "2026-07-20"
+      },
+      "flags": []
+    },
+    {
+      "id": "M06",
+      "name": "Elisa Gunawan",
+      "phone": "081200000106",
+      "phone_masked": "0812****0106",
+      "teacher_id": "T-MEGA",
+      "teacher": "Kak Mega",
+      "status": "active",
+      "sessions_left": 8,
+      "join": "2026-11-28",
+      "raw": {
+        "name": "Elisa Gunawan",
+        "phone": "081200000106",
+        "teacher": "Kak Mega",
+        "status": "aktif",
+        "join": "2026-11-28"
+      },
+      "flags": []
+    },
+    {
+      "id": "M07",
+      "name": "Farel Halim",
+      "phone": "08120000107",
+      "phone_masked": "0812****0107",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "stopped",
+      "sessions_left": 0,
+      "join": "2026-04-02",
+      "raw": {
+        "name": "Farel Halim",
+        "phone": "08120000107",
+        "teacher": "Kak Rina",
+        "status": "stop",
+        "join": "2026-04-02"
+      },
+      "flags": [
+        "phone_length_unusual"
+      ]
+    },
+    {
+      "id": "M08",
+      "name": "Cherry",
+      "phone": "081200000108",
+      "phone_masked": "0812****0108",
+      "teacher_id": "T-MEGA",
+      "teacher": "Kak Mega",
+      "status": "active",
+      "sessions_left": 3,
+      "join": "2026-12-01",
+      "raw": {
+        "name": "Cherry",
+        "phone": "081200000108",
+        "teacher": "Kak Mega",
+        "status": "aktif",
+        "join": "2026-12-01"
+      },
+      "flags": [
+        "single_word_name"
+      ]
+    },
+    {
+      "id": "M09",
+      "name": "Gita Lestari",
+      "phone": "081200000109",
+      "phone_masked": "0812****0109",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "active",
+      "sessions_left": 5,
+      "join": "2026-09-15",
+      "raw": {
+        "name": "Gita Lestari",
+        "phone": "62-812-0000-0109",
+        "teacher": "Rina",
+        "status": "aktif",
+        "join": "2026-09-15"
+      },
+      "flags": []
+    },
+    {
+      "id": "M10",
+      "name": "Hana Kusuma",
+      "phone": "081200000110",
+      "phone_masked": "0812****0110",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "active",
+      "sessions_left": 0,
+      "join": "2026-06-30",
+      "raw": {
+        "name": "Hana Kusuma",
+        "phone": "081200000110",
+        "teacher": "Kak Yosua",
+        "status": "Aktif",
+        "join": "2026-06-30"
+      },
+      "flags": []
+    },
+    {
+      "id": "M11",
+      "name": "Ivan Setiawan",
+      "phone": "081200000111",
+      "phone_masked": "0812****0111",
+      "teacher_id": "T-MEGA",
+      "teacher": "Kak Mega",
+      "status": "stopped",
+      "sessions_left": 0,
+      "join": "2026-03-11",
+      "raw": {
+        "name": "Ivan Setiawan",
+        "phone": "081200000111",
+        "teacher": "Kak Mega",
+        "status": "berhenti",
+        "join": "2026-03-11"
+      },
+      "flags": []
+    },
+    {
+      "id": "M12",
+      "name": "Joshua Lim",
+      "phone": "081200000112",
+      "phone_masked": "0812****0112",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "active",
+      "sessions_left": 7,
+      "join": "2026-11-15",
+      "raw": {
+        "name": "Joshua Lim",
+        "phone": "081200000112",
+        "teacher": "kak rina",
+        "status": "aktif",
+        "join": "15-11-2026"
+      },
+      "flags": []
+    },
+    {
+      "id": "M13",
+      "name": "Kevin Ang",
+      "phone": "081200000113",
+      "phone_masked": "0812****0113",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "active",
+      "sessions_left": 1,
+      "join": "2026-10-22",
+      "raw": {
+        "name": "Kevin Ang",
+        "phone": "081200000113",
+        "teacher": "Kak Yosua",
+        "status": "aktif",
+        "join": "2026-10-22"
+      },
+      "flags": []
+    },
+    {
+      "id": "M14",
+      "name": "Laras Ayu",
+      "phone": "081200000114",
+      "phone_masked": "0812****0114",
+      "teacher_id": "T-MEGA",
+      "teacher": "Kak Mega",
+      "status": "active",
+      "sessions_left": 0,
+      "join": "2026-09-01",
+      "raw": {
+        "name": "Laras Ayu",
+        "phone": "081200000114",
+        "teacher": "Kak Mega",
+        "status": "AKTIF",
+        "join": "2026-09-01"
+      },
+      "flags": []
+    },
+    {
+      "id": "M15",
+      "name": "Maria Tjandra",
+      "phone": "081200000115",
+      "phone_masked": "0812****0115",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "paused",
+      "sessions_left": 4,
+      "join": "2026-08-19",
+      "raw": {
+        "name": "Maria Tjandra",
+        "phone": "081200000115",
+        "teacher": "Kak Rina",
+        "status": "cuti",
+        "join": "2026-08-19"
+      },
+      "flags": []
+    },
+    {
+      "id": "M16",
+      "name": "Nadia Rahma",
+      "phone": "081200000116",
+      "phone_masked": "0812****0116",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "active",
+      "sessions_left": 6,
+      "join": "2026-11-05",
+      "raw": {
+        "name": "Nadia Rahma",
+        "phone": "081200000116",
+        "teacher": "Yosua",
+        "status": "aktif",
+        "join": "2026-11-05"
+      },
+      "flags": []
+    },
+    {
+      "id": "M17",
+      "name": "Budi Santoso",
+      "phone": "081200000117",
+      "phone_masked": "0812****0117",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "active",
+      "sessions_left": 5,
+      "join": "2026-11-10",
+      "raw": {
+        "name": "Budi Santoso",
+        "phone": "081200000117",
+        "teacher": "Kak Yosua",
+        "status": "aktif",
+        "join": "2026-11-10"
+      },
+      "flags": [
+        "duplicate_name"
+      ]
+    },
+    {
+      "id": "M18",
+      "name": "Oscar Wibowo",
+      "phone": "081200000118",
+      "phone_masked": "0812****0118",
+      "teacher_id": "T-MEGA",
+      "teacher": "Kak Mega",
+      "status": "active",
+      "sessions_left": 2,
+      "join": "2026-12-03",
+      "raw": {
+        "name": "Oscar Wibowo",
+        "phone": "081200000118",
+        "teacher": "Kak Mega",
+        "status": "aktif",
+        "join": "2026-12-03"
+      },
+      "flags": []
+    },
+    {
+      "id": "M19",
+      "name": "Putri Amelia",
+      "phone": "081200000119",
+      "phone_masked": "0812****0119",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "active",
+      "sessions_left": 0,
+      "join": "2026-07-07",
+      "raw": {
+        "name": "Putri Amelia",
+        "phone": "081200000119",
+        "teacher": "Rina S.",
+        "status": "aktif",
+        "join": "2026-07-07"
+      },
+      "flags": []
+    },
+    {
+      "id": "M20",
+      "name": "Rafael Hutapea",
+      "phone": "081200000120",
+      "phone_masked": "0812****0120",
+      "teacher_id": "T-YOSUA",
+      "teacher": "Kak Yosua",
+      "status": "stopped",
+      "sessions_left": 0,
+      "join": "2026-02-14",
+      "raw": {
+        "name": "Rafael Hutapea",
+        "phone": "081200000120",
+        "teacher": "Kak Yosua",
+        "status": "stop",
+        "join": "2026-02-14"
+      },
+      "flags": []
+    },
+    {
+      "id": "M21",
+      "name": "Cherry Wijaya",
+      "phone": "081200000121",
+      "phone_masked": "0812****0121",
+      "teacher_id": "T-RINA",
+      "teacher": "Kak Rina",
+      "status": "active",
+      "sessions_left": 4,
+      "join": "2026-12-05",
+      "raw": {
+        "name": "Cherry Wijaya",
+        "phone": "081200000121",
+        "teacher": "Kak Rina",
+        "status": "aktif",
+        "join": "2026-12-05"
+      },
+      "flags": []
+    },
+    {
+      "id": "M22",
+      "name": "Sinta Dewi",
+      "phone": "081200000122",
+      "phone_masked": "0812****0122",
+      "teacher_id": "T-MEGA",
+      "teacher": "Kak Mega",
+      "status": "active",
+      "sessions_left": 5,
+      "join": "2026-10-10",
+      "raw": {
+        "name": "Sinta Dewi",
+        "phone": "081200000122",
+        "teacher": "kak mega",
+        "status": "Aktif",
+        "join": "2026-10-10"
+      },
+      "flags": []
+    }
+  ]
+}

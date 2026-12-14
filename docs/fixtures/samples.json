@@ -1,0 +1,88 @@
+{
+  "questions": [
+    {
+      "id": 1,
+      "text": "Aku mau bikin event trial di kalender dulu, datanya nyusul. Boleh?"
+    },
+    {
+      "id": 2,
+      "text": "Calon murid cuma ngasih nama \"Cherry\". Nulisnya gimana?"
+    },
+    {
+      "id": 3,
+      "text": "Guru minta jam kelasnya dimajuin. Cukup aku ubah di dashboard?"
+    },
+    {
+      "id": 4,
+      "text": "Free trial berapa menit?"
+    },
+    {
+      "id": 5,
+      "text": "Sebelum trial, aku perlu one on one 5 menit dulu sama calon muridnya?"
+    },
+    {
+      "id": 6,
+      "text": "Calon murid budgetnya 700 rb per bulan. Boleh free trial?"
+    },
+    {
+      "id": 7,
+      "text": "Trial berbayar besok, payment-nya belum aku input. Ngaruh apa?"
+    },
+    {
+      "id": 8,
+      "text": "Di web kurikulum grade calon murid tertulis \"Grade ?\". Artinya apa?"
+    },
+    {
+      "id": 9,
+      "text": "Orang yang dulu udah free trial minta free trial lagi. Boleh?"
+    },
+    {
+      "id": 10,
+      "text": "Kok tugas yang aku tulis di grup WA gak muncul di Work List?"
+    },
+    {
+      "id": 11,
+      "text": "Guru home visit perlu screen record latihan onboarding?"
+    },
+    {
+      "id": 12,
+      "text": "Guru belum isi session log sampai tanggal gajian. Terus gimana?"
+    },
+    {
+      "id": 13,
+      "text": "Agent boleh kirim pesan follow up bebas ke orang tua murid?"
+    },
+    {
+      "id": 14,
+      "text": "Berapa harga paket private 8 sesi?"
+    },
+    {
+      "id": 15,
+      "text": "Murid pindah guru, tapi di web guru barunya murid itu gak muncul. Kenapa?"
+    },
+    {
+      "id": 16,
+      "text": "Berapa murid aktif Kak Rina sekarang?"
+    },
+    {
+      "id": 17,
+      "text": "Sisa sesi Budi Santoso berapa?"
+    },
+    {
+      "id": 18,
+      "text": "Cherry udah bayar les bulan Desember belum?"
+    },
+    {
+      "id": 19,
+      "text": "Nomor 0812-0000-0109 itu murid siapa?"
+    },
+    {
+      "id": 20,
+      "text": "Murid mana saja yang masih aktif tapi sisa sesinya 0?"
+    },
+    {
+      "id": 21,
+      "text": "Dimas Prakoso gurunya siapa?"
+    }
+  ]
+}
