@@ -111,6 +111,9 @@ function AppInner() {
     <>
       <AppShell
         activeTab={activeTab}
+        asOf={asOf}
+        today={today}
+        onAsOfChange={setAsOf}
         onTabChange={handleTabChange}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onResetComplete={() => {

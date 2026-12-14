@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'motion/react'
 import {
@@ -9,25 +9,45 @@ import {
   RotateCcw,
   Command,
   WifiOff,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 import { api, isMockMode } from '../../api/client'
 import { cn } from '../../lib/format'
+import { DateControl } from '../tanya/DateControl'
+import { Tooltip } from '../ui/Overlay'
 
 export type NavTab = 'tanya' | 'data' | 'aturan' | 'skor'
+
+const SIDEBAR_STORAGE_KEY = 'otakmini_sidebar_collapsed'
 
 const NAV_ITEMS: Array<{
   id: NavTab
   label: string
+  subtitle: string
   icon: typeof MessageSquareText
 }> = [
-  { id: 'tanya', label: 'Tanya', icon: MessageSquareText },
-  { id: 'data', label: 'Data', icon: Database },
-  { id: 'aturan', label: 'Aturan', icon: ScrollText },
-  { id: 'skor', label: 'Skor', icon: BarChart3 },
+  { id: 'tanya', label: 'Tanya', subtitle: 'Papan tuts & tanya jawab', icon: MessageSquareText },
+  { id: 'data', label: 'Data', subtitle: 'Mentah vs bersih & banding', icon: Database },
+  { id: 'aturan', label: 'Aturan', subtitle: 'K01-K20 & update chat', icon: ScrollText },
+  { id: 'skor', label: 'Skor', subtitle: 'Banding model & biaya', icon: BarChart3 },
 ]
+
+function getInitialCollapsed(): boolean {
+  if (typeof window === 'undefined') return false
+  if (window.innerWidth < 1024) return true
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 interface AppShellProps {
   activeTab: NavTab
+  asOf: string
+  today: string
+  onAsOfChange: (next: string) => void
   onTabChange: (tab: NavTab) => void
   onOpenCommandPalette: () => void
   onResetComplete?: () => void
@@ -36,6 +56,9 @@ interface AppShellProps {
 
 export function AppShell({
   activeTab,
+  asOf,
+  today,
+  onAsOfChange,
   onTabChange,
   onOpenCommandPalette,
   onResetComplete,
@@ -45,6 +68,48 @@ export function AppShell({
   const reduceMotion = useReducedMotion()
   const queryClient = useQueryClient()
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed)
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0')
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
+
+  // Auto-collapse below 1024px and support `[` keyboard shortcut
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 1024) {
+        setCollapsed(true)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === '[' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
+      ) {
+        e.preventDefault()
+        toggleCollapsed()
+      }
+    }
+    window.addEventListener('resize', onResize)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
 
   const healthQuery = useQuery({
     queryKey: ['health'],
@@ -66,6 +131,8 @@ export function AppShell({
   const isHealthy = healthQuery.data?.ok === true
   const isOffline = !mock && healthQuery.isError
 
+  const activeNavMeta = NAV_ITEMS.find((i) => i.id === activeTab) ?? NAV_ITEMS[0]
+
   const enableMockInUrl = () => {
     const url = new URL(window.location.href)
     url.searchParams.set('mock', '1')
@@ -73,185 +140,357 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-bg text-text">
+    <div className="min-h-dvh flex bg-bg text-text">
       <a href="#main-content" className="skip-link">
         Loncat ke konten
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/95">
-        <div className="page-container flex h-16 items-center justify-between gap-4">
-          {/* Left: Brand */}
-          <button
-            type="button"
-            onClick={() => onTabChange('tanya')}
-            className="flex items-center gap-3 min-h-[44px] text-left cursor-pointer group shrink-0"
-            aria-label="Otak Mini by Musti Musik, kembali ke Tanya"
-          >
-            <img
-              src="/logo-musti-musik.png"
-              alt="Musti Musik"
-              className="h-5 sm:h-6 w-auto max-w-[136px] object-contain opacity-95 group-hover:opacity-100 transition-opacity"
-            />
-            <span
-              className="hidden sm:inline-block h-4 w-px bg-line-strong"
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline-block text-xs font-bold uppercase tracking-[0.08em] text-text-dim">
-              Otak Mini
-            </span>
-          </button>
+      {/* Persistent Collapsible Left Sidebar (md+) */}
+      <motion.aside
+        aria-label="Navigasi samping"
+        initial={false}
+        animate={{ width: collapsed ? 68 : 248 }}
+        transition={
+          reduceMotion
+            ? { duration: 0.01 }
+            : { type: 'spring', stiffness: 380, damping: 34 }
+        }
+        className="hidden md:flex flex-col shrink-0 sticky top-0 h-dvh border-r border-line bg-[#121212] z-30 overflow-x-hidden"
+      >
+        {/* Brand header inside sidebar */}
+        <div
+          className={cn(
+            'flex items-center h-16 border-b border-line shrink-0',
+            collapsed ? 'justify-center px-2' : 'justify-between px-4',
+          )}
+        >
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => onTabChange('tanya')}
+              className="flex flex-col items-start min-h-[44px] justify-center cursor-pointer group text-left overflow-hidden"
+              aria-label="Otak Mini by Musti Musik"
+            >
+              <img
+                src="/logo-musti-musik.png"
+                alt="Musti Musik"
+                className="h-5 w-auto max-w-[126px] object-contain opacity-95 group-hover:opacity-100"
+              />
+              <span className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-amber">
+                Otak Mini
+              </span>
+            </button>
+          )}
 
-          {/* Middle: Desktop Nav */}
-          <nav
-            aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-1"
+          <Tooltip
+            content={collapsed ? 'Buka sidebar ([)' : 'Ciutkan sidebar ([)'}
           >
-            {NAV_ITEMS.map((item) => {
-              const active = activeTab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onTabChange(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'relative px-4 py-2.5 min-h-[44px] text-sm font-semibold transition-colors cursor-pointer',
-                    active ? 'text-text' : 'text-text-dim hover:text-text',
-                  )}
-                >
-                  {item.label}
-                  {active && (
-                    <motion.span
-                      layoutId="nav-underline"
-                      transition={
-                        reduceMotion
-                          ? { duration: 0.01 }
-                          : { type: 'spring', stiffness: 420, damping: 34 }
-                      }
-                      className="absolute inset-x-3 -bottom-[1px] h-[2px] rounded-full bg-amber"
-                    />
-                  )}
-                </button>
-              )
-            })}
-          </nav>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'}
+              aria-expanded={!collapsed}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-dim hover:text-text hover:bg-bg-2 transition-colors cursor-pointer shrink-0"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </Tooltip>
+        </div>
 
-          {/* Right: Command trigger + Model/Status pill */}
-          <div className="flex items-center gap-2 shrink-0">
+        {/* Quick Command Palette Trigger */}
+        <div className={cn('pt-3 pb-2 shrink-0', collapsed ? 'px-2' : 'px-3')}>
+          {collapsed ? (
+            <Tooltip content="Palet perintah (Ctrl+K)">
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                aria-label="Buka palet perintah (Ctrl+K)"
+                className="flex h-11 w-full items-center justify-center rounded-[10px] border border-line bg-bg-1 text-text-dim hover:text-text hover:border-line-strong transition-colors cursor-pointer"
+              >
+                <Command className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          ) : (
             <button
               type="button"
               onClick={onOpenCommandPalette}
               aria-label="Buka palet perintah (Ctrl+K)"
-              className="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] rounded-pill border border-line bg-bg-1 px-3 text-xs font-semibold text-text-dim hover:text-text hover:border-line-strong transition-colors cursor-pointer"
+              className="flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-line bg-bg-1 px-3 text-xs text-text-dim hover:text-text hover:border-line-strong transition-colors cursor-pointer"
             >
-              <Command className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span className="font-mono text-[11px]">Ctrl K</span>
+              <span className="inline-flex items-center gap-2 font-medium truncate">
+                <Command className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                Cari cepat...
+              </span>
+              <kbd className="rounded border border-line-strong bg-bg-2 px-1.5 py-0.5 font-mono text-[10px] text-text-dim shrink-0">
+                Ctrl K
+              </kbd>
             </button>
+          )}
+        </div>
 
-            {isOffline ? (
+        {/* Primary Nav List */}
+        <nav aria-label="Navigasi utama" className={cn('flex-1 py-2 space-y-1', collapsed ? 'px-2' : 'px-3')}>
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon
+            const active = activeTab === item.id
+
+            const btn = (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onTabChange(item.id)}
+                aria-current={active ? 'page' : undefined}
+                aria-label={collapsed ? item.label : undefined}
+                className={cn(
+                  'relative flex w-full items-center min-h-[44px] rounded-[11px] transition-colors cursor-pointer',
+                  collapsed ? 'justify-center px-0' : 'gap-3 px-3',
+                  active ? 'text-text' : 'text-text-dim hover:text-text hover:bg-bg-2/70',
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0.01 }
+                        : { type: 'spring', stiffness: 420, damping: 34 }
+                    }
+                    className="absolute inset-0 rounded-[11px] bg-amber/12 border border-amber/30"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon
+                  className={cn(
+                    'relative z-10 w-[18px] h-[18px] shrink-0',
+                    active ? 'text-amber' : 'text-text-dim',
+                  )}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                {!collapsed && (
+                  <div className="relative z-10 min-w-0 text-left">
+                    <span className="block text-sm font-semibold leading-tight truncate">
+                      {item.label}
+                    </span>
+                    <span className="block text-[11px] text-text-faint leading-tight truncate mt-0.5">
+                      {item.subtitle}
+                    </span>
+                  </div>
+                )}
+              </button>
+            )
+
+            return collapsed ? (
+              <Tooltip key={item.id} content={item.label}>
+                {btn}
+              </Tooltip>
+            ) : (
+              btn
+            )
+          })}
+        </nav>
+
+        {/* Bottom Status & Reset */}
+        <div className={cn('border-t border-line py-3 space-y-2.5 shrink-0', collapsed ? 'px-2' : 'px-3')}>
+          {/* Model Status Pill */}
+          {collapsed ? (
+            <Tooltip
+              content={
+                isOffline
+                  ? 'API offline. Klik untuk mode contoh'
+                  : mock
+                    ? `${modelLabel} (Mode contoh)`
+                    : `${modelLabel} (${isHealthy ? 'Aktif' : 'Menghubungkan'})`
+              }
+            >
               <button
                 type="button"
-                onClick={enableMockInUrl}
-                title="Server API belum aktif. Klik untuk membuka mode data contoh."
-                className="inline-flex items-center gap-2 min-h-[36px] rounded-pill border border-amber/35 bg-amber/10 px-3 py-1 text-xs font-semibold text-amber hover:bg-amber/18 transition-colors cursor-pointer"
-              >
-                <WifiOff className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span className="hidden sm:inline">API offline ·</span>
-                <span className="font-bold">Buka mode contoh</span>
-              </button>
-            ) : (
-              <div
-                className="flex items-center gap-2 rounded-pill border border-line bg-bg-1 px-3 py-1.5 text-xs font-semibold text-text-dim"
-                title={
-                  mock
-                    ? 'Mode contoh aktif (data contoh, bukan hasil nyata)'
-                    : isHealthy
-                      ? `Model aktif: ${modelLabel}`
-                      : 'Memeriksa server API'
-                }
+                onClick={isOffline ? enableMockInUrl : undefined}
+                aria-label={`Status model ${modelLabel}`}
+                className="flex h-10 w-full items-center justify-center rounded-[10px] border border-line bg-bg-1 cursor-pointer"
               >
                 <span
                   className={cn(
-                    'h-2 w-2 rounded-full shrink-0',
-                    mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint',
+                    'h-2.5 w-2.5 rounded-full',
+                    isOffline ? 'bg-st-conflict' : mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint',
                   )}
-                  aria-hidden="true"
                 />
-                <span className="font-mono text-[12px] text-text whitespace-nowrap">
-                  {modelLabel}
-                </span>
-                {mock && (
-                  <span className="hidden lg:inline text-[11px] font-semibold text-amber">
-                    · Contoh
+              </button>
+            </Tooltip>
+          ) : (
+            <div className="rounded-[12px] border border-line bg-bg-1 p-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={cn(
+                      'h-2 w-2 rounded-full shrink-0',
+                      isOffline ? 'bg-st-conflict' : mock ? 'bg-amber' : isHealthy ? 'bg-ok' : 'bg-text-faint',
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-xs font-bold text-text truncate">
+                    {modelLabel}
                   </span>
-                )}
+                </div>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-text-faint shrink-0">
+                  {mock ? 'Contoh' : isOffline ? 'Offline' : 'Aktif'}
+                </span>
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* Slim calm mock notice aligned inside the container */}
-        {mock && (
-          <div
-            role="status"
-            className="border-t border-amber/20 bg-amber/[0.07]"
-          >
-            <div className="page-container py-1 text-xs font-medium text-amber flex items-center justify-between gap-2">
-              <span>Data contoh, bukan hasil nyata</span>
-              <span className="hidden sm:inline font-mono text-[11px] text-amber/80">
-                ?mock=1
-              </span>
+              {isOffline && (
+                <button
+                  type="button"
+                  onClick={enableMockInUrl}
+                  className="w-full min-h-[34px] rounded-[8px] bg-amber px-2.5 text-xs font-bold text-ink hover:bg-amber-hi transition-colors cursor-pointer"
+                >
+                  Buka mode contoh
+                </button>
+              )}
             </div>
-          </div>
-        )}
-      </header>
+          )}
 
-      <main
-        id="main-content"
-        className="flex-1 page-container pt-8 sm:pt-10 pb-28 md:pb-16"
-      >
-        {children}
-      </main>
-
-      <footer className="border-t border-line bg-bg pb-20 md:pb-6 pt-5">
-        <div className="page-container flex flex-wrap items-center justify-between gap-3 text-xs text-text-dim">
-          <p className="m-0">Data fiktif. Dibuat untuk seleksi AI Engineer.</p>
-
-          <div className="flex items-center gap-2">
-            {confirmingReset ? (
-              <div className="flex items-center gap-2 rounded-pill border border-line-strong bg-bg-2 px-3 py-1">
-                <span className="text-text">Reset semua perubahan?</span>
-                <button
-                  type="button"
-                  disabled={resetMutation.isPending}
-                  onClick={() => resetMutation.mutate()}
-                  className="font-bold text-amber hover:text-amber-hi cursor-pointer min-h-[28px] px-1.5"
-                >
-                  {resetMutation.isPending ? 'Mereset...' : 'Ya, reset'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingReset(false)}
-                  className="text-text-dim hover:text-text cursor-pointer min-h-[28px] px-1"
-                >
-                  Batal
-                </button>
+          {/* Reset Demo */}
+          {!collapsed ? (
+            confirmingReset ? (
+              <div className="rounded-[10px] border border-line-strong bg-bg-2 p-2.5 space-y-2 text-xs">
+                <p className="text-text font-semibold m-0">Reset semua perubahan?</p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={resetMutation.isPending}
+                    onClick={() => resetMutation.mutate()}
+                    className="flex-1 min-h-[32px] rounded-[8px] bg-amber font-bold text-ink cursor-pointer"
+                  >
+                    {resetMutation.isPending ? 'Mereset...' : 'Ya, reset'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(false)}
+                    className="min-h-[32px] px-2.5 text-text-dim hover:text-text cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                </div>
               </div>
             ) : (
+              <div className="flex items-center justify-between px-1">
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-medium text-text-dim hover:text-text transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Reset demo
+                </button>
+                <span className="font-mono text-[10px] text-text-faint">[ ciutkan</span>
+              </div>
+            )
+          ) : (
+            <Tooltip content="Reset demo">
               <button
                 type="button"
-                onClick={() => setConfirmingReset(true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-text-dim hover:text-text transition-colors cursor-pointer"
+                onClick={() => {
+                  setCollapsed(false)
+                  setConfirmingReset(true)
+                }}
+                aria-label="Reset demo"
+                className="flex h-10 w-full items-center justify-center rounded-[10px] text-text-dim hover:text-text hover:bg-bg-2 transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <RotateCcw className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      </motion.aside>
+
+      {/* Main Column: Slim Top Context Bar + Content Canvas + Quiet Footer */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-20 h-16 border-b border-line bg-bg/95">
+          <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            {/* Left: Mobile Logo OR Desktop Breadcrumb */}
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => onTabChange('tanya')}
+                className="md:hidden flex items-center gap-2 min-h-[44px] cursor-pointer shrink-0"
+                aria-label="Otak Mini by Musti Musik"
+              >
+                <img
+                  src="/logo-musti-musik.png"
+                  alt="Musti Musik"
+                  className="h-5 w-auto max-w-[118px] object-contain"
+                />
+              </button>
+
+              <div className="hidden md:flex items-center gap-2 text-sm min-w-0">
+                <span className="text-text-faint font-medium">Otak Mini</span>
+                <span className="text-text-faint" aria-hidden="true">/</span>
+                <span className="font-bold text-text">{activeNavMeta.label}</span>
+                <span className="hidden lg:inline text-xs text-text-dim ml-1 truncate">
+                  · {activeNavMeta.subtitle}
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Inline Context Controls (as_of date, calm mock/offline status) */}
+            <div className="flex items-center gap-2 shrink-0">
+              {(activeTab === 'tanya' || activeTab === 'aturan') && (
+                <DateControl value={asOf} today={today} onChange={onAsOfChange} />
+              )}
+
+              {mock && (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 rounded-pill border border-amber/35 bg-amber/10 px-3 py-1.5 text-xs font-semibold text-amber whitespace-nowrap"
+                >
+                  Data contoh
+                </span>
+              )}
+
+              {isOffline && (
+                <button
+                  type="button"
+                  onClick={enableMockInUrl}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] rounded-pill border border-amber/40 bg-amber/12 px-3 text-xs font-semibold text-amber hover:bg-amber/20 transition-colors cursor-pointer"
+                >
+                  <WifiOff className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hidden sm:inline">API offline ·</span>
+                  <span className="font-bold">Mode contoh</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main
+          id="main-content"
+          className="flex-1 mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-7 sm:pt-8 pb-28 md:pb-14"
+        >
+          {children}
+        </main>
+
+        <footer className="border-t border-line bg-bg pb-20 md:pb-5 pt-4">
+          <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8 text-xs text-text-faint">
+            <p className="m-0">Data fiktif. Dibuat untuk seleksi AI Engineer Musti Musik.</p>
+            <div className="flex items-center gap-3">
+              {mock && <span className="text-amber/80">Data contoh, bukan hasil nyata</span>}
+              <button
+                type="button"
+                onClick={() => setConfirmingReset((v) => !v)}
+                className="md:hidden text-text-dim hover:text-text min-h-[36px] cursor-pointer"
+              >
                 Reset demo
               </button>
-            )}
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tab bar (< 768px) */}
       <nav
         aria-label="Navigasi bawah"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/96 pb-[env(safe-area-inset-bottom)]"
