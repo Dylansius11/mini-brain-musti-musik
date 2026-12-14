@@ -49,7 +49,7 @@ function RuleSourceBody({ rule }: { rule: RuleRecord }) {
 
       <p className="text-sm text-text leading-relaxed">{rule.text}</p>
 
-      {rule.versions && rule.versions.length > 0 && (
+      {rule.versions && rule.versions.length > 1 && (
         <div className="border-t border-line pt-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-text-dim mb-2">
             Riwayat versi
@@ -243,16 +243,8 @@ function PaymentSourceBody({ payment }: { payment: PaymentRecord }) {
   )
 }
 
-interface SourceKeyChipProps {
-  sourceId: string
-  asOf?: string
-  className?: string
-}
-
-export function SourceKeyChip({ sourceId, asOf, className }: SourceKeyChipProps) {
-  const [open, setOpen] = useState(false)
-
-  const sourceQuery = useQuery({
+export function useSource(sourceId: string, asOf: string | undefined, enabled: boolean) {
+  return useQuery({
     queryKey: ['source', sourceId, asOf ?? ''],
     queryFn: async () => {
       try {
@@ -266,24 +258,17 @@ export function SourceKeyChip({ sourceId, asOf, className }: SourceKeyChipProps)
         throw err
       }
     },
-    enabled: open,
+    enabled,
     staleTime: 60_000,
     retry: 0,
   })
+}
 
-  const titlePrefix = sourceId.toUpperCase().startsWith('K')
-    ? 'Aturan'
-    : sourceId.toUpperCase().startsWith('M')
-      ? 'Data Murid'
-      : 'Data Pembayaran'
-
+/** Loading, error and body states for one source id; used by the popover and the evidence panel. */
+export function SourceDetail({ sourceId, asOf, enabled = true }: { sourceId: string; asOf?: string; enabled?: boolean }) {
+  const sourceQuery = useSource(sourceId, asOf, enabled)
   return (
-    <AdaptiveOverlay
-      open={open}
-      onOpenChange={setOpen}
-      title={`${titlePrefix} ${sourceId}`}
-      trigger={<KeyChip sourceId={sourceId} className={className} />}
-    >
+    <>
       {sourceQuery.isLoading && (
         <div className="flex items-center gap-2 py-4 text-xs text-text-dim">
           <Clock className="w-4 h-4 animate-spin text-amber" strokeWidth={1.75} />
@@ -298,15 +283,36 @@ export function SourceKeyChip({ sourceId, asOf, className }: SourceKeyChipProps)
         </div>
       )}
 
-      {sourceQuery.data?.kind === 'rule' && (
-        <RuleSourceBody rule={sourceQuery.data.data} />
-      )}
-      {sourceQuery.data?.kind === 'student' && (
-        <StudentSourceBody student={sourceQuery.data.data} />
-      )}
-      {sourceQuery.data?.kind === 'payment' && (
-        <PaymentSourceBody payment={sourceQuery.data.data} />
-      )}
+      {sourceQuery.data?.kind === 'rule' && <RuleSourceBody rule={sourceQuery.data.data} />}
+      {sourceQuery.data?.kind === 'student' && <StudentSourceBody student={sourceQuery.data.data} />}
+      {sourceQuery.data?.kind === 'payment' && <PaymentSourceBody payment={sourceQuery.data.data} />}
+    </>
+  )
+}
+
+interface SourceKeyChipProps {
+  sourceId: string
+  asOf?: string
+  className?: string
+}
+
+export function SourceKeyChip({ sourceId, asOf, className }: SourceKeyChipProps) {
+  const [open, setOpen] = useState(false)
+
+  const titlePrefix = sourceId.toUpperCase().startsWith('K')
+    ? 'Aturan'
+    : sourceId.toUpperCase().startsWith('M')
+      ? 'Data Murid'
+      : 'Data Pembayaran'
+
+  return (
+    <AdaptiveOverlay
+      open={open}
+      onOpenChange={setOpen}
+      title={`${titlePrefix} ${sourceId}`}
+      trigger={<KeyChip sourceId={sourceId} className={className} />}
+    >
+      <SourceDetail sourceId={sourceId} asOf={asOf} enabled={open} />
     </AdaptiveOverlay>
   )
 }

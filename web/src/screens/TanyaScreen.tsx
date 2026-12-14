@@ -9,6 +9,7 @@ import { AnswerCard } from '../components/tanya/AnswerCard'
 import { RateLimitCard } from '../components/tanya/RateLimitCard'
 import { RuleKeyboard } from '../components/tanya/RuleKeyboard'
 import { StageReadout } from '../components/tanya/StageReadout'
+import { EvidencePanel } from '../components/tanya/EvidencePanel'
 import { KeyboardLoader } from '../components/ui/KeyboardLoader'
 import { Button } from '../components/ui/Primitives'
 
@@ -338,7 +339,7 @@ export function TanyaScreen({
                   </div>
                 </motion.div>
 
-                <div className="flex justify-start">
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,820px)_minmax(0,1fr)] gap-6 items-start">
                   {isLoading && <KeyboardLoader />}
 
                   {item.rateLimitSeconds !== undefined && (
@@ -358,12 +359,15 @@ export function TanyaScreen({
                   )}
 
                   {item.response && (
-                    <AnswerCard
-                      questionText={item.question}
-                      response={item.response}
-                      onReaskCandidate={(q) => submitQuestion(q)}
-                      onFocusRuleKey={(id) => setSelectedRuleId(id)}
-                    />
+                    <>
+                      <AnswerCard
+                        questionText={item.question}
+                        response={item.response}
+                        onReaskCandidate={(q) => submitQuestion(q)}
+                        onFocusRuleKey={(id) => setSelectedRuleId(id)}
+                      />
+                      <EvidencePanel answer={item.response.answer} asOf={item.response.as_of} />
+                    </>
                   )}
                 </div>
               </div>
