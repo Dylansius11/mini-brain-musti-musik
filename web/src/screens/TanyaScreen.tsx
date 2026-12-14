@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowUp, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
-import { api } from '../api/client'
+import { ArrowUp, Trash2 } from 'lucide-react'
+import { api, isMockMode } from '../api/client'
 import { RateLimitError, type AskResponse } from '../api/types'
 import { STATIC_RULES, STATIC_SAMPLES } from '../data/staticCatalog'
 import { AnswerCard } from '../components/tanya/AnswerCard'
 import { RateLimitCard } from '../components/tanya/RateLimitCard'
 import { RuleKeyboard } from '../components/tanya/RuleKeyboard'
+import { Composer } from '../components/tanya/Composer'
 import { StageReadout } from '../components/tanya/StageReadout'
 import { EvidencePanel } from '../components/tanya/EvidencePanel'
 import { KeyboardLoader } from '../components/ui/KeyboardLoader'
@@ -29,6 +30,18 @@ interface TanyaScreenProps {
   onQueuedConsumed?: () => void
 }
 
+const THREAD_KEY = 'otakmini_thread_v1'
+const threadStorageKey = () => `${THREAD_KEY}_${isMockMode() ? 'mock' : 'live'}`
+
+function loadThread(): ThreadItem[] {
+  try {
+    const raw = window.localStorage.getItem(threadStorageKey())
+    return raw ? (JSON.parse(raw) as ThreadItem[]).filter((t) => t.response) : []
+  } catch {
+    return []
+  }
+}
+
 export function TanyaScreen({
   asOf,
   resetSignal,
@@ -36,8 +49,7 @@ export function TanyaScreen({
   onQueuedConsumed,
 }: TanyaScreenProps) {
   const [input, setInput] = useState('')
-  const [thread, setThread] = useState<ThreadItem[]>([])
-  const [samplesExpanded, setSamplesExpanded] = useState(false)
+  const [thread, setThread] = useState<ThreadItem[]>(loadThread)
   const [hoveredRuleId, setHoveredRuleId] = useState<string | null>(null)
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null)
   const reduceMotion = useReducedMotion()
@@ -49,6 +61,21 @@ export function TanyaScreen({
       setSelectedRuleId(null)
     }
   }, [resetSignal])
+
+  useEffect(() => {
+    try {
+      const done = thread.filter((t) => t.response).slice(-30)
+      window.localStorage.setItem(threadStorageKey(), JSON.stringify(done))
+    } catch {
+      // storage full or blocked: the thread just will not survive a reload
+    }
+  }, [thread])
+
+  const jumpToItem = (id: string) => {
+    document
+      .getElementById(`thread-${id}`)
+      ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  }
 
   const samplesQuery = useQuery({
     queryKey: ['samples'],
@@ -114,7 +141,6 @@ export function TanyaScreen({
     if (!trimmed || askMutation.isPending) return
     const itemId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     setInput('')
-    setSamplesExpanded(false)
     setSelectedRuleId(null)
     setThread((prev) => [...prev, { id: itemId, question: trimmed, asOf }])
     askMutation.mutate({ itemId, question: trimmed, asOf })
@@ -236,60 +262,26 @@ export function TanyaScreen({
       ) : (
         /* Active conversation top bar + input */
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-          <div className="lg:col-span-7 space-y-3">
+          <div className="lg:col-span-7 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-xl font-extrabold tracking-tight text-text m-0">
                 Tanya Otak Mini
               </h1>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setSamplesExpanded((v) => !v)}
-                >
-                  21 pertanyaan tim
-                  {samplesExpanded ? (
-                    <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setThread([])
-                    setSelectedRuleId(null)
-                  }}
-                >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  Bersihkan
-                </Button>
-              </div>
-            </div>
-
-            <form onSubmit={handleFormSubmit} className="relative flex items-center">
-              <label htmlFor="ask-input" className="sr-only">
-                Tulis pertanyaan lanjutan
-              </label>
-              <input
-                id="ask-input"
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Tanya lagi soal aturan, murid, atau pembayaran..."
-                autoComplete="off"
-                className="h-12 w-full rounded-pill border border-line-strong bg-bg-2 pl-5 pr-14 text-sm sm:text-base text-text placeholder:text-text-faint transition-[border-color,box-shadow] duration-200 focus:border-amber focus:shadow-[0_0_0_3px_var(--amber-glow)] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!input.trim() || askMutation.isPending}
-                aria-label="Kirim pertanyaan"
-                className="absolute right-1 inline-flex h-10 w-10 items-center justify-center rounded-pill bg-amber text-ink transition-[transform,background-color] duration-150 hover:bg-amber-hi active:scale-[0.95] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setThread([])
+                  setSelectedRuleId(null)
+                }}
               >
-                <ArrowUp className="w-4 h-4" strokeWidth={2.25} />
-              </button>
-            </form>
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Bersihkan
+              </Button>
+            </div>
+            <p className="m-0 text-sm text-text-dim">
+              Ketik di kotak bawah, atau pilih pertanyaan cepat. Percakapan tersimpan di browser ini.
+            </p>
           </div>
 
           <div className="lg:col-span-5 hidden lg:block">
@@ -327,7 +319,7 @@ export function TanyaScreen({
             const isLoading =
               !item.response && !item.error && item.rateLimitSeconds === undefined
             return (
-              <div key={item.id} className="space-y-4">
+              <div key={item.id} id={`thread-${item.id}`} className="scroll-mt-24 space-y-4">
                 <motion.div
                   initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -378,7 +370,7 @@ export function TanyaScreen({
       )}
 
       {/* 21 Sample Questions (always populated via static catalog fallback) */}
-      {(isEmpty || samplesExpanded) && (
+      {isEmpty && (
         <section aria-label="Contoh pertanyaan tim" className="space-y-6 pt-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
             <h2 className="text-lg font-bold tracking-tight text-text m-0">
@@ -445,6 +437,24 @@ export function TanyaScreen({
             </div>
           </div>
         </section>
+      )}
+
+      {!isEmpty && (
+        <Composer
+          input={input}
+          onInput={setInput}
+          onSubmit={handleFormSubmit}
+          onPick={submitQuestion}
+          onJump={jumpToItem}
+          disabled={askMutation.isPending}
+          questions={questions}
+          history={thread.map((t) => ({
+            id: t.id,
+            question: t.question,
+            asOf: t.asOf,
+            status: t.response?.answer.status,
+          }))}
+        />
       )}
     </div>
   )
