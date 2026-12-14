@@ -126,7 +126,7 @@ export function RulesListPane({
           ))}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
           {filtered.map((rule) => {
             const supersededBy = supersededByMap[rule.id]
             const isSuperseded =

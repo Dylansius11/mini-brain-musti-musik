@@ -410,7 +410,7 @@ export function AppShell({
       {/* Main Column: Slim Top Context Bar + Content Canvas + Quiet Footer */}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-20 h-16 border-b border-line bg-bg/95">
-          <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="page-wrap flex h-full items-center justify-between gap-3">
             {/* Left: Mobile Logo OR Desktop Breadcrumb */}
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -469,13 +469,13 @@ export function AppShell({
 
         <main
           id="main-content"
-          className="flex-1 mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-7 sm:pt-8 pb-28 md:pb-14"
+          className="page-wrap flex-1 pt-7 sm:pt-8 pb-28 md:pb-14"
         >
           {children}
         </main>
 
         <footer className="border-t border-line bg-bg pb-20 md:pb-5 pt-4">
-          <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8 text-xs text-text-faint">
+          <div className="page-wrap flex flex-wrap items-center justify-between gap-2 text-xs text-text-faint">
             <p className="m-0">Data fiktif. Dibuat untuk seleksi AI Engineer Musti Musik.</p>
             <div className="flex items-center gap-3">
               {mock && <span className="text-amber/80">Data contoh, bukan hasil nyata</span>}
