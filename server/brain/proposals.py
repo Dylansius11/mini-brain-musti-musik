@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -17,6 +16,7 @@ from brain.grader import answer_changed
 from brain.llm import ModelClient
 from brain.privacy import mask_phones_in_text
 from brain.rules import RulesStore
+from brain.state import FileStore, MemoryStore, StateStore
 
 WIB = timezone(timedelta(hours=7))
 
@@ -193,22 +193,35 @@ def _normalize_time_key(raw_time: str, lines_by_time: dict[str, dict[str, str]])
 
 
 class ProposalStore:
-    """Stores pending/approved/rejected proposals in data/state/proposals.json."""
+    """Stores pending/approved/rejected proposals via StateStore."""
 
-    def __init__(self, path: Path) -> None:
-        self.path = path
+    def __init__(
+        self,
+        path: Path | None = None,
+        *,
+        state_store: StateStore | None = None,
+        key: str = "proposals.json",
+    ) -> None:
+        if state_store is not None:
+            self.state_store: StateStore = state_store
+            self.key = key
+        elif path is not None:
+            self.state_store = FileStore(path.parent)
+            self.key = path.name
+        else:
+            raise ValueError("Provide either path or state_store.")
 
     def load_all(self) -> list[dict[str, Any]]:
-        if not self.path.exists():
+        content = self.state_store.get(self.key)
+        if not content:
             return []
-        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data = json.loads(content)
         return list(data.get("proposals", []))
 
     def save_all(self, proposals: list[dict[str, Any]]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(
+        self.state_store.put(
+            self.key,
             json.dumps({"proposals": proposals}, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
         )
 
     def get(self, proposal_id: str) -> dict[str, Any] | None:
@@ -228,8 +241,7 @@ class ProposalStore:
         self.save_all(all_p)
 
     def reset(self) -> None:
-        if self.path.exists():
-            self.path.unlink()
+        self.state_store.delete(self.key)
 
 
 class ProposalService:
@@ -242,16 +254,24 @@ class ProposalService:
         rules_store: RulesStore,
         agent: BrainAgent,
         *,
+        state_store: StateStore | None = None,
         proposal_store: ProposalStore | None = None,
         history_path: Path | None = None,
+        history_key: str = "ask_history.jsonl",
     ) -> None:
         self.config = config
         self.llm = llm
         self.rules_store = rules_store
         self.agent = agent
         self.people = load_people_authority(config.data_dir / "people.yaml")
-        self.store = proposal_store or ProposalStore(config.state_dir / "proposals.json")
-        self.history_path = history_path or (config.state_dir / "ask_history.jsonl")
+        resolved_state = state_store or (
+            FileStore(history_path.parent)
+            if history_path is not None
+            else FileStore(config.state_dir)
+        )
+        self.state_store = resolved_state
+        self.store = proposal_store or ProposalStore(state_store=resolved_state)
+        self.history_key = history_path.name if history_path is not None else history_key
 
     def validate_extraction(
         self,
@@ -542,10 +562,11 @@ class ProposalService:
             str(q["q"]).strip(): int(q["id"]) for q in gold.get("questions", [])
         }
 
-        # Check latest recorded answers in ask_history.jsonl
+        # Check latest recorded answers in StateStore ask_history.jsonl
         from_history: dict[str, dict[str, Any]] = {}
-        if self.history_path.exists():
-            for line in self.history_path.read_text(encoding="utf-8").splitlines():
+        history_text = self.state_store.get(self.history_key)
+        if history_text:
+            for line in history_text.splitlines():
                 line = line.strip()
                 if not line:
                     continue
@@ -583,33 +604,28 @@ class ProposalService:
         eff_date = proposal["effective_from"]
         reask_as_of = max(self.config.today, eff_date)
 
-        # Snapshot pre-approval rules so we can compute `before` if not in ask_history
-        pre_overlay_text = (
-            self.rules_store.overlay_path.read_text(encoding="utf-8")
-            if self.rules_store.overlay_path.exists()
-            else None
-        )
+        # Snapshot pre-approval rules in MemoryStore so we touch zero disk for `before`
+        pre_overlay_text = self.rules_store.raw_overlay_text()
         impacted = self._find_impacted_questions(rid)
 
         # Compute missing `before` answers against pre-approval rules
         if any(item["before"] is None for item in impacted):
-            with tempfile.TemporaryDirectory() as tmpdir:
-                pre_path = Path(tmpdir) / "pre.overlay.yaml"
-                if pre_overlay_text is not None:
-                    pre_path.write_text(pre_overlay_text, encoding="utf-8")
-                pre_store = RulesStore(self.rules_store.seed_path, pre_path)
-                pre_agent = BrainAgent(
-                    self.config,
-                    self.llm,
-                    pre_store,
-                    students=self.agent.students,
-                    teachers=self.agent.teachers,
-                    payments=self.agent.payments,
-                )
-                for item in impacted:
-                    if item["before"] is None:
-                        b_resp = pre_agent.ask(item["text"], as_of=self.config.today)
-                        item["before"] = b_resp.answer.model_dump(mode="json")
+            pre_mem = MemoryStore()
+            if pre_overlay_text is not None:
+                pre_mem.put("rules.overlay.yaml", pre_overlay_text)
+            pre_store = RulesStore(self.rules_store.seed_path, state_store=pre_mem)
+            pre_agent = BrainAgent(
+                self.config,
+                self.llm,
+                pre_store,
+                students=self.agent.students,
+                teachers=self.agent.teachers,
+                payments=self.agent.payments,
+            )
+            for item in impacted:
+                if item["before"] is None:
+                    b_resp = pre_agent.ask(item["text"], as_of=self.config.today)
+                    item["before"] = b_resp.answer.model_dump(mode="json")
 
         # Apply the approved change to rules.overlay.yaml (seed rules.yaml is NEVER touched)
         if op == "set_status":

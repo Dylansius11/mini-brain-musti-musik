@@ -8,6 +8,8 @@ from typing import Any
 
 import yaml
 
+from brain.state import FileStore, StateStore
+
 
 def _to_iso(value: Any) -> str:
     if isinstance(value, date):
@@ -16,11 +18,25 @@ def _to_iso(value: Any) -> str:
 
 
 class RulesStore:
-    """Reads seed rules from data/rules.yaml and merges approved overlay versions."""
+    """Reads seed rules from data/rules.yaml and merges approved overlay versions via StateStore."""
 
-    def __init__(self, seed_path: Path, overlay_path: Path) -> None:
+    def __init__(
+        self,
+        seed_path: Path,
+        overlay_path: Path | None = None,
+        *,
+        state_store: StateStore | None = None,
+        overlay_key: str = "rules.overlay.yaml",
+    ) -> None:
         self.seed_path = seed_path
-        self.overlay_path = overlay_path
+        if state_store is not None:
+            self.state_store: StateStore = state_store
+            self.overlay_key = overlay_key
+        elif overlay_path is not None:
+            self.state_store = FileStore(overlay_path.parent)
+            self.overlay_key = overlay_path.name
+        else:
+            raise ValueError("Provide either overlay_path or state_store.")
 
     def _load_seed(self) -> list[dict[str, Any]]:
         raw = yaml.safe_load(self.seed_path.read_text(encoding="utf-8")) or {}
@@ -47,20 +63,23 @@ class RulesStore:
         return rules
 
     def _load_overlay(self) -> dict[str, Any]:
-        if not self.overlay_path.exists():
+        content = self.state_store.get(self.overlay_key)
+        if not content:
             return {"appended_versions": {}, "added_rules": []}
-        raw = yaml.safe_load(self.overlay_path.read_text(encoding="utf-8")) or {}
+        raw = yaml.safe_load(content) or {}
         return {
             "appended_versions": raw.get("appended_versions", {}) or {},
             "added_rules": raw.get("added_rules", []) or [],
         }
 
     def _save_overlay(self, overlay: dict[str, Any]) -> None:
-        self.overlay_path.parent.mkdir(parents=True, exist_ok=True)
-        self.overlay_path.write_text(
+        self.state_store.put(
+            self.overlay_key,
             yaml.safe_dump(overlay, sort_keys=False, allow_unicode=True),
-            encoding="utf-8",
         )
+
+    def raw_overlay_text(self) -> str | None:
+        return self.state_store.get(self.overlay_key)
 
     def load_all_raw(self) -> list[dict[str, Any]]:
         """Return seed rules merged with overlay versions and added rules."""
@@ -256,6 +275,5 @@ class RulesStore:
         return new_rule
 
     def reset_overlay(self) -> None:
-        """Delete the overlay file so the store returns to seed state."""
-        if self.overlay_path.exists():
-            self.overlay_path.unlink()
+        """Delete the overlay entry so the store returns to seed state."""
+        self.state_store.delete(self.overlay_key)

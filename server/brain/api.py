@@ -1,9 +1,11 @@
-"""FastAPI application for Company Brain Mini (SPEC section 5)."""
+"""FastAPI application for Company Brain Mini (SPEC sections 5 and 9)."""
 
 from __future__ import annotations
 
 import json
 import logging
+import time
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -30,10 +32,12 @@ from brain.schemas import (
     MatchNameRequest,
     RejectProposalRequest,
 )
+from brain.state import StateStore, build_state_store
 from brain.students import clean_students, load_teachers, mask_student_for_api, summarize_flags
 
 logger = logging.getLogger(__name__)
 WIB = timezone(timedelta(hours=7))
+HISTORY_KEY = "ask_history.jsonl"
 
 
 def _load_sample_questions(gold_path: Path) -> list[dict[str, Any]]:
@@ -61,23 +65,41 @@ def _error_response(
     return JSONResponse(status_code=status_code, content=body, headers=headers)
 
 
-def _append_ask_history(history_path: Path, entry: dict[str, Any]) -> None:
-    history_path.parent.mkdir(parents=True, exist_ok=True)
-    safe_entry = mask_phones_in_obj(entry)
-    with history_path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(safe_entry, ensure_ascii=False) + "\n")
+class _PerIpRateLimiter:
+    """In-memory best-effort sliding 60s per-IP courtesy guard (SPEC 9.5)."""
+
+    def __init__(self, limit_per_min: int) -> None:
+        self.limit = limit_per_min
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def check(self, client_ip: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        cutoff = now - 60.0
+        bucket = self._hits[client_ip]
+        while bucket and bucket[0] <= cutoff:
+            bucket.popleft()
+        if len(bucket) >= self.limit:
+            retry_after = max(1, int(round(bucket[0] + 60.0 - now)))
+            return False, retry_after
+        bucket.append(now)
+        return True, 0
 
 
 class AppState:
-    """In-memory data and runtime stores shared across API handlers."""
+    """In-memory read-only data and StateStore-backed runtime state."""
 
     def __init__(
         self,
         config: AppConfig,
         *,
         llm: ModelClient | None = None,
+        state_store: StateStore | None = None,
     ) -> None:
         self.config = config
+        self.state_store: StateStore = state_store or build_state_store(
+            config.state_backend,
+            config.state_dir,
+        )
         self.teachers = load_teachers(config.data_dir / "teachers.yaml")
         self.students = clean_students(
             config.raw_dir / "students.csv",
@@ -87,7 +109,7 @@ class AppState:
         self.samples = _load_sample_questions(config.eval_dir / "gold.yaml")
         self.rules_store = RulesStore(
             config.data_dir / "rules.yaml",
-            config.state_dir / "rules.overlay.yaml",
+            state_store=self.state_store,
         )
         self.llm = llm or ModelClient(config, max_wait_s=15.0)
         self.agent = BrainAgent(
@@ -98,43 +120,73 @@ class AppState:
             teachers=self.teachers,
             payments=self.payments,
         )
-        self.history_path = config.state_dir / "ask_history.jsonl"
-        self.proposal_store = ProposalStore(config.state_dir / "proposals.json")
+        self.proposal_store = ProposalStore(state_store=self.state_store)
         self.proposals = ProposalService(
             config,
             self.llm,
             self.rules_store,
             self.agent,
+            state_store=self.state_store,
             proposal_store=self.proposal_store,
-            history_path=self.history_path,
+            history_key=HISTORY_KEY,
         )
 
+    def append_ask_history(self, entry: dict[str, Any]) -> None:
+        safe_entry = mask_phones_in_obj(entry)
+        line = json.dumps(safe_entry, ensure_ascii=False)
+        existing = self.state_store.get(HISTORY_KEY) or ""
+        updated = f"{existing}{line}\n" if (not existing or existing.endswith("\n")) else (
+            f"{existing}\n{line}\n"
+        )
+        self.state_store.put(HISTORY_KEY, updated)
+
     def reset_state(self) -> None:
-        self.rules_store.reset_overlay()
-        self.proposal_store.reset()
-        if self.history_path.exists():
-            self.history_path.unlink()
-        for log_file in self.config.state_dir.glob("*.log"):
-            log_file.unlink()
+        for key in self.state_store.list():
+            self.state_store.delete(key)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 def create_app(
     config: AppConfig | None = None,
     *,
     llm: ModelClient | None = None,
+    state_store: StateStore | None = None,
 ) -> FastAPI:
     cfg = config or load_config()
-    state = AppState(cfg, llm=llm)
+    state = AppState(cfg, llm=llm, state_store=state_store)
+    limiter = _PerIpRateLimiter(cfg.rate_limit_per_min) if cfg.rate_limit_per_min else None
 
     app = FastAPI(title="Musti Musik Company Brain Mini", version="0.1.0")
     app.state.brain = state
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=list(cfg.cors_origins),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    if limiter is not None:
+        @app.middleware("http")
+        async def _rate_limit_middleware(request: Request, call_next: Any) -> Any:
+            path = request.url.path
+            if path == "/api/ask" or path.startswith("/api/proposals"):
+                allowed, retry_after = limiter.check(_client_ip(request))
+                if not allowed:
+                    return _error_response(
+                        429,
+                        "rate_limited",
+                        f"Terlalu banyak permintaan. Coba lagi dalam {retry_after} detik.",
+                        extra={"retry_after_s": retry_after},
+                        headers={"Retry-After": str(retry_after)},
+                    )
+            return await call_next(request)
 
     @app.exception_handler(RequestValidationError)
     async def _handle_validation_error(
@@ -255,15 +307,14 @@ def create_app(
             result.usage.tokens_in,
             result.usage.tokens_out,
         )
-        _append_ask_history(
-            state.history_path,
+        state.append_ask_history(
             {
                 "timestamp": datetime.now(WIB).isoformat(timespec="seconds"),
                 "question": body.question,
                 "as_of": result.as_of,
                 "profile": result.usage.profile,
                 "answer": result.answer.model_dump(mode="json"),
-            },
+            }
         )
         return result.model_dump(mode="json")
 

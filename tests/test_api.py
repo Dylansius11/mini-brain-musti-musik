@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from brain.api import create_app
 from brain.config import load_config
 from brain.llm import ModelClient
+from brain.state import FileStore
 
 
 def _fixture(name: str) -> Any:
@@ -26,10 +27,7 @@ def _make_client(tmp_path: Path, handler: Any) -> TestClient:
         transport=httpx.MockTransport(handler),
         keys=[("GROQ_API_KEY", "test-key")],
     )
-    app = create_app(cfg, llm=llm)
-    # Isolate state files in tmp_path during tests
-    app.state.brain.rules_store.overlay_path = tmp_path / "rules.overlay.yaml"
-    app.state.brain.history_path = tmp_path / "ask_history.jsonl"
+    app = create_app(cfg, llm=llm, state_store=FileStore(tmp_path))
     return TestClient(app)
 
 

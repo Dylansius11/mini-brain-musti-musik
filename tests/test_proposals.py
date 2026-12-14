@@ -15,6 +15,7 @@ from brain.config import load_config
 from brain.llm import ModelClient
 from brain.proposals import ProposalService, ProposalStore, parse_chat_excerpt
 from brain.rules import RulesStore
+from brain.state import FileStore
 
 
 def test_parse_chat_excerpt_12_des() -> None:
@@ -214,12 +215,8 @@ def test_approve_reject_and_reset_api_flow(tmp_path: Path) -> None:
         transport=httpx.MockTransport(handler),
         keys=[("GROQ_API_KEY", "test-key")],
     )
-    app = create_app(cfg, llm=llm)
+    app = create_app(cfg, llm=llm, state_store=FileStore(tmp_path))
     brain_state = app.state.brain
-    brain_state.rules_store.overlay_path = tmp_path / "rules.overlay.yaml"
-    brain_state.proposal_store.path = tmp_path / "proposals.json"
-    brain_state.proposals.history_path = tmp_path / "ask_history.jsonl"
-    brain_state.history_path = tmp_path / "ask_history.jsonl"
 
     # Seed two pending proposals in store
     brain_state.proposal_store.save_all(
