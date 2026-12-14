@@ -15,25 +15,26 @@ const STATUS_META: Record<
   answered: {
     label: 'Terjawab',
     icon: Check,
-    classes: 'border-amber/40 bg-amber/12 text-amber',
+    classes: 'rounded-pill border-amber/45 bg-amber/12 text-amber',
     pulseColor: 'rgba(242, 174, 75, 0.36)',
   },
   unknown: {
     label: 'Tidak tahu',
     icon: HelpCircle,
-    classes: 'border-st-unknown/35 bg-st-unknown/10 text-st-unknown',
+    classes: 'rounded-pill border-dashed border-st-unknown/45 bg-bg-2/80 text-st-unknown',
     pulseColor: 'rgba(170, 169, 165, 0.28)',
   },
   conflict: {
     label: 'Konflik',
     icon: Split,
-    classes: 'border-st-conflict/45 bg-st-conflict/12 text-st-conflict',
+    classes: 'rounded-[6px] border-st-conflict/50 bg-st-conflict/14 text-st-conflict',
     pulseColor: 'rgba(255, 122, 102, 0.36)',
   },
   ambiguous: {
     label: 'Ambigu',
     icon: GitBranch,
-    classes: 'border-st-ambiguous/45 bg-st-ambiguous/12 text-st-ambiguous',
+    classes:
+      'rounded-pill border-st-ambiguous/50 bg-st-ambiguous/12 text-st-ambiguous ring-1 ring-st-ambiguous/25 ring-offset-1 ring-offset-bg-1',
     pulseColor: 'rgba(141, 185, 255, 0.36)',
   },
 }
@@ -60,7 +61,7 @@ export function StatusBadge({
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       style={{ ['--pulse-color' as string]: meta.pulseColor }}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-pill border px-3 py-1 text-xs font-bold tracking-wide',
+        'inline-flex items-center gap-1.5 border px-3 py-1 text-xs font-bold tracking-wide',
         meta.classes,
         animate && !reduceMotion && 'status-pulse-once',
         className,

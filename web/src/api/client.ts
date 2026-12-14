@@ -1,4 +1,3 @@
-import { mockApi } from './mock'
 import {
   RateLimitError,
   type ApproveProposalResponse,
@@ -18,6 +17,11 @@ import {
   type StudentRecord,
   type StudentsResponse,
 } from './types'
+
+async function loadMockApi() {
+  const mod = await import('./mock')
+  return mod.mockApi
+}
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || '/api'
 
@@ -85,99 +89,99 @@ function normalizeSourceResponse(id: string, raw: unknown): SourceLookupResult {
 }
 
 export const api = {
-  getHealth(): Promise<HealthResponse> {
-    if (isMockMode()) return mockApi.getHealth()
+  async getHealth(): Promise<HealthResponse> {
+    if (isMockMode()) return (await loadMockApi()).getHealth()
     return requestJson<HealthResponse>('/health')
   },
 
-  getConfig(): Promise<ConfigResponse> {
-    if (isMockMode()) return mockApi.getConfig()
+  async getConfig(): Promise<ConfigResponse> {
+    if (isMockMode()) return (await loadMockApi()).getConfig()
     return requestJson<ConfigResponse>('/config')
   },
 
-  getSamples(): Promise<SamplesResponse> {
-    if (isMockMode()) return mockApi.getSamples()
+  async getSamples(): Promise<SamplesResponse> {
+    if (isMockMode()) return (await loadMockApi()).getSamples()
     return requestJson<SamplesResponse>('/samples')
   },
 
-  ask(payload: { question: string; as_of?: string; profile?: string }): Promise<AskResponse> {
-    if (isMockMode()) return mockApi.ask(payload)
+  async ask(payload: { question: string; as_of?: string; profile?: string }): Promise<AskResponse> {
+    if (isMockMode()) return (await loadMockApi()).ask(payload)
     return requestJson<AskResponse>('/ask', {
       method: 'POST',
       body: JSON.stringify(payload),
     })
   },
 
-  getRules(asOf?: string): Promise<RulesResponse> {
-    if (isMockMode()) return mockApi.getRules(asOf)
+  async getRules(asOf?: string): Promise<RulesResponse> {
+    if (isMockMode()) return (await loadMockApi()).getRules(asOf)
     const qs = asOf ? `?as_of=${encodeURIComponent(asOf)}` : ''
     return requestJson<RulesResponse>(`/rules${qs}`)
   },
 
   async getSource(id: string, asOf?: string): Promise<SourceLookupResult> {
-    if (isMockMode()) return mockApi.getSource(id, asOf)
+    if (isMockMode()) return (await loadMockApi()).getSource(id, asOf)
     const qs = asOf ? `?as_of=${encodeURIComponent(asOf)}` : ''
     const raw = await requestJson<unknown>(`/sources/${encodeURIComponent(id)}${qs}`)
     return normalizeSourceResponse(id, raw)
   },
 
-  getStudents(): Promise<StudentsResponse> {
-    if (isMockMode()) return mockApi.getStudents()
+  async getStudents(): Promise<StudentsResponse> {
+    if (isMockMode()) return (await loadMockApi()).getStudents()
     return requestJson<StudentsResponse>('/data/students')
   },
 
-  getPayments(): Promise<PaymentsResponse> {
-    if (isMockMode()) return mockApi.getPayments()
+  async getPayments(): Promise<PaymentsResponse> {
+    if (isMockMode()) return (await loadMockApi()).getPayments()
     return requestJson<PaymentsResponse>('/data/payments')
   },
 
-  matchName(name: string): Promise<NameMatchResponse> {
-    if (isMockMode()) return mockApi.matchName(name)
+  async matchName(name: string): Promise<NameMatchResponse> {
+    if (isMockMode()) return (await loadMockApi()).matchName(name)
     return requestJson<NameMatchResponse>('/data/match-name', {
       method: 'POST',
       body: JSON.stringify({ name }),
     })
   },
 
-  extractProposals(chat: string): Promise<ExtractProposalsResponse> {
-    if (isMockMode()) return mockApi.extractProposals(chat)
+  async extractProposals(chat: string): Promise<ExtractProposalsResponse> {
+    if (isMockMode()) return (await loadMockApi()).extractProposals(chat)
     return requestJson<ExtractProposalsResponse>('/proposals/extract', {
       method: 'POST',
       body: JSON.stringify({ chat }),
     })
   },
 
-  getProposals(status?: string): Promise<{ proposals: Proposal[] }> {
-    if (isMockMode()) return mockApi.getProposals()
+  async getProposals(status?: string): Promise<{ proposals: Proposal[] }> {
+    if (isMockMode()) return (await loadMockApi()).getProposals()
     const qs = status ? `?status=${encodeURIComponent(status)}` : ''
     return requestJson<{ proposals: Proposal[] }>(`/proposals${qs}`)
   },
 
-  approveProposal(id: string, decidedBy: string): Promise<ApproveProposalResponse> {
-    if (isMockMode()) return mockApi.approveProposal(id, decidedBy)
+  async approveProposal(id: string, decidedBy: string): Promise<ApproveProposalResponse> {
+    if (isMockMode()) return (await loadMockApi()).approveProposal(id, decidedBy)
     return requestJson<ApproveProposalResponse>(`/proposals/${encodeURIComponent(id)}/approve`, {
       method: 'POST',
       body: JSON.stringify({ decided_by: decidedBy }),
     })
   },
 
-  rejectProposal(id: string, decidedBy: string, reason?: string): Promise<{ proposal: Proposal }> {
-    if (isMockMode()) return mockApi.rejectProposal(id, decidedBy)
+  async rejectProposal(id: string, decidedBy: string, reason?: string): Promise<{ proposal: Proposal }> {
+    if (isMockMode()) return (await loadMockApi()).rejectProposal(id, decidedBy)
     return requestJson<{ proposal: Proposal }>(`/proposals/${encodeURIComponent(id)}/reject`, {
       method: 'POST',
       body: JSON.stringify({ decided_by: decidedBy, reason }),
     })
   },
 
-  resetState(): Promise<{ ok?: boolean }> {
-    if (isMockMode()) return mockApi.resetState()
+  async resetState(): Promise<{ ok?: boolean }> {
+    if (isMockMode()) return (await loadMockApi()).resetState()
     return requestJson<{ ok?: boolean }>('/state/reset', {
       method: 'POST',
     })
   },
 
-  getEvalResults(): Promise<EvalResultsData | { results: null }> {
-    if (isMockMode()) return mockApi.getEvalResults()
+  async getEvalResults(): Promise<EvalResultsData | { results: null }> {
+    if (isMockMode()) return (await loadMockApi()).getEvalResults()
     return requestJson<EvalResultsData | { results: null }>('/eval/results')
   },
 }

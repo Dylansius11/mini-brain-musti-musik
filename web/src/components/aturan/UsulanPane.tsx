@@ -12,7 +12,7 @@ import {
   Search,
 } from 'lucide-react'
 import { api } from '../../api/client'
-import { SAMPLE_CHAT_12_DES } from '../../api/mock'
+import { SAMPLE_CHAT_12_DES } from '../../data/staticCatalog'
 import type {
   ApproveProposalResponse,
   IgnoredChatLine,

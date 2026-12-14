@@ -6,10 +6,11 @@
     color: var(--text);
     font-family: var(--font-sans);
     font-weight: 500;
-    line-height: 1.55;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -17,12 +18,22 @@
     min-height: 100dvh;
     background-color: var(--bg);
     background-image: radial-gradient(
-      900px 440px at 50% -60px,
-      rgba(242, 174, 75, 0.065),
+      920px 380px at 50% -100px,
+      rgba(242, 174, 75, 0.055),
       transparent 72%
     );
     background-repeat: no-repeat;
     overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: rgba(242, 174, 75, 0.28);
+    color: var(--text);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--amber);
   }
 
   button,
@@ -39,38 +50,51 @@
   }
 }
 
-.staff-backdrop {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(247, 245, 240, 0.035) 0px,
-    rgba(247, 245, 240, 0.035) 1px,
-    transparent 1px,
-    transparent 14px
-  );
-  background-size: 100% 70px;
-  background-repeat: no-repeat;
-  background-position: 0 22px;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.page-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .page-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-container {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
 }
 
 .card-surface {
   background-color: var(--bg-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  transition: border-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  border-radius: 16px;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .card-surface-interactive:hover {
-    border-color: rgba(242, 174, 75, 0.4);
-    box-shadow: 0 0 0 1px var(--amber-glow), 0 8px 40px -12px var(--amber-glow);
+    border-color: rgba(242, 174, 75, 0.42);
   }
 }
 
-/* Piano key chips */
+/* Piano key chips (inline citations) */
 .key-chip {
   position: relative;
   display: inline-flex;
@@ -87,17 +111,17 @@
   cursor: pointer;
   user-select: none;
   transition: transform 80ms var(--ease-out), box-shadow 80ms var(--ease-out),
-    background-color 160ms var(--ease-out);
+    background-color 150ms var(--ease-out);
 }
 
 .key-chip-white {
   background-color: #f7f5f0;
   color: var(--ink);
-  box-shadow: 0 3px 0 0 #ccc8be, 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 3px 0 0 #c9c4b9, 0 4px 10px -2px rgba(0, 0, 0, 0.45);
 }
 
 .key-chip-black {
-  background-color: #080808;
+  background-color: #090909;
   color: #f7f5f0;
   border-top: 1px solid var(--amber);
   border-left: 1px solid rgba(247, 245, 240, 0.14);
@@ -108,7 +132,7 @@
 .key-chip-amber {
   background-color: var(--amber);
   color: var(--ink);
-  box-shadow: 0 3px 0 0 #b3741c, 0 4px 12px -2px rgba(242, 174, 75, 0.35);
+  box-shadow: 0 3px 0 0 #b3741c, 0 4px 12px -2px rgba(242, 174, 75, 0.3);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -116,7 +140,7 @@
     background-color: #ffffff;
   }
   .key-chip-black:hover {
-    background-color: #151412;
+    background-color: #161513;
   }
   .key-chip-amber:hover {
     background-color: var(--amber-hi);
@@ -130,7 +154,7 @@
 
 .key-chip-white:active,
 .key-chip-white[data-pressed="true"] {
-  box-shadow: 0 1px 0 0 #ccc8be;
+  box-shadow: 0 1px 0 0 #c9c4b9;
 }
 
 .key-chip-black:active,
@@ -141,6 +165,58 @@
 .key-chip-amber:active,
 .key-chip-amber[data-pressed="true"] {
   box-shadow: 0 1px 0 0 #b3741c;
+}
+
+/* Grand Rule Keyboard keys */
+.rule-piano-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  border-radius: 3px 3px 7px 7px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out);
+}
+
+.rule-piano-key-idle {
+  background: linear-gradient(180deg, #efece5 0%, #f7f5f0 68%, #e9e4da 100%);
+  color: var(--ink);
+  box-shadow: 0 5px 0 0 #bbb5a8, inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.rule-piano-key-superseded {
+  background: linear-gradient(180deg, #272624 0%, #2d2c29 100%);
+  color: var(--text-dim);
+  border: 1px solid rgba(247, 245, 240, 0.1);
+  box-shadow: 0 4px 0 0 #181715;
+}
+
+.rule-piano-key-hold {
+  background: linear-gradient(180deg, #322a1e 0%, #3d311f 100%);
+  color: var(--amber);
+  border: 1px solid rgba(242, 174, 75, 0.32);
+  box-shadow: 0 4px 0 0 #1d170f;
+}
+
+.rule-piano-key-lit {
+  background: linear-gradient(180deg, #f7c377 0%, #f2ae4b 78%, #d98f2b 100%);
+  color: var(--ink);
+  box-shadow: 0 1px 0 0 #a16615, 0 8px 24px -4px rgba(242, 174, 75, 0.55);
+}
+
+.rule-piano-key-conflict {
+  background: linear-gradient(180deg, #ff9685 0%, #ff7a66 75%, #d95542 100%);
+  color: var(--ink);
+  box-shadow: 0 1px 0 0 #993728, 0 8px 24px -4px rgba(255, 122, 102, 0.55);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rule-piano-key-idle:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #fbf9f4 100%);
+  }
 }
 
 /* Keyboard loader wave */
@@ -244,6 +320,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .loader-key-wave,
   .status-pulse-once,
   .ok-row-pulse,
@@ -252,6 +332,7 @@
   }
 
   .key-chip,
+  .rule-piano-key,
   .card-surface {
     transition-duration: 0.01ms !important;
   }

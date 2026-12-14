@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, Clock, CheckCircle2 } from 'lucide-react'
 import { api } from '../api/client'
+import { STATIC_RULES } from '../data/staticCatalog'
 import type { PaymentRecord, RuleRecord, StudentRecord } from '../api/types'
 import { formatDateId, formatRupiah } from '../lib/format'
 import { KeyChip } from './ui/KeyChip'
@@ -253,9 +254,21 @@ export function SourceKeyChip({ sourceId, asOf, className }: SourceKeyChipProps)
 
   const sourceQuery = useQuery({
     queryKey: ['source', sourceId, asOf ?? ''],
-    queryFn: () => api.getSource(sourceId, asOf),
+    queryFn: async () => {
+      try {
+        return await api.getSource(sourceId, asOf)
+      } catch (err) {
+        const cleanId = sourceId.toUpperCase()
+        if (cleanId.startsWith('K')) {
+          const fallback = STATIC_RULES.find((r) => r.id === cleanId)
+          if (fallback) return { kind: 'rule' as const, data: fallback }
+        }
+        throw err
+      }
+    },
     enabled: open,
     staleTime: 60_000,
+    retry: 0,
   })
 
   const titlePrefix = sourceId.toUpperCase().startsWith('K')
