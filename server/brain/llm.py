@@ -186,6 +186,7 @@ class ModelClient:
         response_format: dict[str, Any] | None = None,
         temperature: float | None = None,
         max_completion_tokens: int | None = None,
+        reasoning_effort: str | None = None,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": profile.model,
@@ -197,8 +198,11 @@ class ModelClient:
                 else max_completion_tokens
             ),
         }
-        if profile.reasoning_effort:
-            payload["reasoning_effort"] = profile.reasoning_effort
+        effort = reasoning_effort if (reasoning_effort and profile.reasoning_effort) else (
+            profile.reasoning_effort
+        )
+        if effort:
+            payload["reasoning_effort"] = effort
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = tool_choice or "auto"
@@ -216,6 +220,7 @@ class ModelClient:
         response_format: dict[str, Any] | None = None,
         temperature: float | None = None,
         max_completion_tokens: int | None = None,
+        reasoning_effort: str | None = None,
         max_wait_s: float | None = None,
     ) -> LLMResponse:
         """Execute a chat completion with automatic key rotation and retry handling."""
@@ -229,6 +234,7 @@ class ModelClient:
             response_format=response_format,
             temperature=temperature,
             max_completion_tokens=max_completion_tokens,
+            reasoning_effort=reasoning_effort,
         )
 
         max_attempts = max(4, len(self._keys) * 2 + 2)

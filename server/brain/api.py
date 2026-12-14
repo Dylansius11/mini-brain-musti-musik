@@ -21,10 +21,14 @@ from brain.llm import LLMError, ModelClient, RateLimitExhaustedError
 from brain.matchers import match_name
 from brain.payments import clean_payments
 from brain.privacy import mask_phones_in_obj, mask_phones_in_text
+from brain.proposals import ProposalService, ProposalStore
 from brain.rules import RulesStore
 from brain.schemas import (
+    ApproveProposalRequest,
     AskRequest,
+    ExtractProposalsRequest,
     MatchNameRequest,
+    RejectProposalRequest,
 )
 from brain.students import clean_students, load_teachers, mask_student_for_api, summarize_flags
 
@@ -95,13 +99,21 @@ class AppState:
             payments=self.payments,
         )
         self.history_path = config.state_dir / "ask_history.jsonl"
+        self.proposal_store = ProposalStore(config.state_dir / "proposals.json")
+        self.proposals = ProposalService(
+            config,
+            self.llm,
+            self.rules_store,
+            self.agent,
+            proposal_store=self.proposal_store,
+            history_path=self.history_path,
+        )
 
     def reset_state(self) -> None:
         self.rules_store.reset_overlay()
-        for name in ("proposals.json", "ask_history.jsonl"):
-            p = self.config.state_dir / name
-            if p.exists():
-                p.unlink()
+        self.proposal_store.reset()
+        if self.history_path.exists():
+            self.history_path.unlink()
         for log_file in self.config.state_dir.glob("*.log"):
             log_file.unlink()
 
@@ -254,6 +266,32 @@ def create_app(
             },
         )
         return result.model_dump(mode="json")
+
+    @app.post("/api/proposals/extract")
+    def post_extract_proposals(body: ExtractProposalsRequest) -> dict[str, Any]:
+        return state.proposals.extract(body.chat)
+
+    @app.get("/api/proposals")
+    def get_proposals(status: str | None = None) -> dict[str, Any]:
+        return {"proposals": state.proposals.list_proposals(status=status)}
+
+    @app.post("/api/proposals/{proposal_id}/approve")
+    def post_approve_proposal(proposal_id: str, body: ApproveProposalRequest) -> Any:
+        try:
+            return state.proposals.approve(proposal_id, body.decided_by)
+        except KeyError as exc:
+            return _error_response(404, "not_found", str(exc))
+        except ValueError as exc:
+            return _error_response(409, "conflict", str(exc))
+
+    @app.post("/api/proposals/{proposal_id}/reject")
+    def post_reject_proposal(proposal_id: str, body: RejectProposalRequest) -> Any:
+        try:
+            return state.proposals.reject(proposal_id, body.decided_by, reason=body.reason)
+        except KeyError as exc:
+            return _error_response(404, "not_found", str(exc))
+        except ValueError as exc:
+            return _error_response(409, "conflict", str(exc))
 
     @app.post("/api/state/reset")
     def post_state_reset() -> dict[str, Any]:
