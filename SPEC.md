@@ -132,7 +132,7 @@ Rules for the loop: at most 4 tool rounds; every question ends with an `answer` 
 | `GET /sources/{id}` | `as_of?` | rule, student or payment row for a cited id (phone masked) |
 | `GET /data/students` | | `{rows: [clean records with raw], flags_summary}` |
 | `GET /data/payments` | | `{rows: [clean records with candidates and match]}` |
-| `POST /data/match-name` | `{name}` | the §3.3 result, for the Data Lab "try a name" box |
+| `POST /data/match-name` | `{name}` (free text) | For the Data Lab "try it" box. The server detects what was typed and returns `{kind: "name" | "phone" | "teacher", ...}`. `name`: the §3.3 result. `phone`: digits (any format) normalised per §3.2, returns `{kind, masked, students: [...]}`. `teacher`: any alias per `data/teachers.yaml`, returns `{kind, teacher: {id, name, display}, students: [...]}` (all statuses, rows shaped like the student list). Nothing detected: `{kind: "name", no_match: true, ...}`. |
 | `POST /proposals/extract` | `{chat: string}` | `{proposals: [Proposal], ignored: [{time, speaker, text, reason, explanation}]}` |
 | `GET /proposals` | `status?` | `{proposals: [Proposal]}` |
 | `POST /proposals/{id}/approve` | `{decided_by: string}` | `{proposal, rules_changed: [rule id], impact: {reasked: [{question, before: Answer, after: Answer, changed: bool}], changed_ids: [...]}}` |
