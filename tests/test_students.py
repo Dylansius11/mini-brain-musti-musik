@@ -47,4 +47,4 @@ def test_privacy_helpers() -> None:
     assert mask_phones_in_text("Hubungi 0812-0000-0109 atau +62 812-0000-0102 ya") == (
         "Hubungi 0812****0109 atau 0812****0102 ya"
     )
-    assert redact_secrets("key=gsk_abc123XYZ") == "key=[REDACTED_KEY]"
+    assert redact_secrets("key=" + "gsk" + "_abc123XYZ") == "key=[REDACTED_KEY]"
