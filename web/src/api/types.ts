@@ -150,24 +150,55 @@ export interface PaymentsResponse {
   rows: PaymentRecord[]
 }
 
-export interface NameMatchCandidate {
+export interface CompactStudent {
   id: string
   name: string
+  phone_masked?: string
   teacher?: string
   status?: StudentStatus
   sessions_left?: number
-  score: number
-  kind?: 'match' | 'near'
+  join?: string
 }
 
-export interface NameMatchResponse {
+export interface NameMatchCandidate extends CompactStudent {
+  score: number
+  kind?: 'match' | 'near'
+  reason?: string
+}
+
+export interface NameMatchByNameResponse {
+  kind?: 'name'
   query?: string
+  normalized?: string
   matches: NameMatchCandidate[]
   near: NameMatchCandidate[]
   ambiguous: boolean
   no_match: boolean
   note?: string
 }
+
+export interface NameMatchByPhoneResponse {
+  kind: 'phone'
+  query?: string
+  masked: string
+  students: CompactStudent[]
+}
+
+export interface NameMatchByTeacherResponse {
+  kind: 'teacher'
+  query?: string
+  teacher: {
+    id: string
+    name: string
+    display: string
+  }
+  students: CompactStudent[]
+}
+
+export type NameMatchResponse =
+  | NameMatchByNameResponse
+  | NameMatchByPhoneResponse
+  | NameMatchByTeacherResponse
 
 export type ProposalOp = 'set_status' | 'amend' | 'add' | 'retire'
 export type ProposalStatus = 'pending' | 'approved' | 'rejected'

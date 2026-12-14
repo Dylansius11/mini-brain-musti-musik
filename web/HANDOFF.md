@@ -50,7 +50,8 @@ Otak Mini by Musti Musik (`web/`), built against `design/DESIGN.md`, `SPEC.md` (
 11. `f316bcd` `feat(web): build Skor screen with comparison table, heatmap and model card`
 12. `7e83f83` `chore(web): align API base and Vite proxy with deploy readiness contract`
 13. `a4f2d5f` `fix(web): polish conflict split layout, mobile overflow, 768px cards and favicon`
-14. Final commit: 429 rate-limit support and `web/HANDOFF.md`
+14. `7e3f739` `docs(web): handle 429 rate-limit status and add frontend handoff report`
+15. Follow-up commit: support `POST /data/match-name` `{ kind: "name" | "phone" | "teacher" }` contract in types, mock layer, and `NameMatcherBox`.
 
 ## Checks run
 
@@ -76,7 +77,7 @@ Otak Mini by Musti Musik (`web/`), built against `design/DESIGN.md`, `SPEC.md` (
 ## Assumptions
 
 - `server/HANDOFF.md` was not yet present and the FastAPI server was not running on `:8000` during the FE run, so end-to-end browser verification ran in `?mock=1` mode while real-API compatibility was cross-checked statically against `server/brain/api.py` and `server/brain/matchers.py`.
-- In `NameMatcherBox`, `POST /api/data/match-name` matches student names on the backend (`match_name`), whereas presets `0812-0000-0109` and `rina s` are handled as phone/teacher lookups in mock mode; on the live backend those two presets may return `no_match` unless backend `match_name` also checks phone/teacher aliases.
+- `POST /data/match-name` now implements the updated SPEC Section 5 `{ kind: "name" | "phone" | "teacher" }` response shapes in both live API types and mock mode (`0812-0000-0109` renders masked phone lookup, `rina s` renders teacher heading with student list).
 - On `UsulanPane`, approving a proposal whose `effective_from` is later than the current `as_of` (such as `K06` on `2026-12-15`) automatically advances the `as_of` date selector to that effective date so the updated rule text is immediately visible in the left pane.
 
 ## Risks

@@ -170,16 +170,6 @@ function similarity(a: string, b: string): number {
 }
 
 function scoreName(query: string, student: StudentRecord): number {
-  const digitsQuery = query.replace(/\D/g, '')
-  const normalizedPhoneQuery = digitsQuery.startsWith('62')
-    ? `0${digitsQuery.slice(2)}`
-    : digitsQuery
-  const last4 = student.phone_masked.slice(-4)
-
-  if (normalizedPhoneQuery.length >= 8 && normalizedPhoneQuery.endsWith(last4)) {
-    return 1.0
-  }
-
   const normQ = query
     .toLowerCase()
     .replace(/\b(kak|bu|pak|mbak|mas)\b/g, ' ')
@@ -197,12 +187,6 @@ function scoreName(query: string, student: StudentRecord): number {
     return 0.9
   }
 
-  // Also check teacher alias queries like "rina s"
-  const teacherNorm = student.teacher.toLowerCase().replace(/\bkak\b/g, '').trim()
-  if (normQ === 'rina s' || normQ === 'rina' || normQ === teacherNorm) {
-    return student.teacher_id === 'T-RINA' ? 0.9 : 0
-  }
-
   const fullSim = similarity(normQ, normName)
   const tokenBest =
     qTokens.reduce((acc, qt) => {
@@ -212,6 +196,36 @@ function scoreName(query: string, student: StudentRecord): number {
 
   const combined = Math.max(fullSim, tokenBest * 0.92)
   return Math.min(0.84, Number(combined.toFixed(2)))
+}
+
+const MOCK_TEACHERS = [
+  {
+    id: 'T-RINA',
+    name: 'Rina Susanti',
+    display: 'Kak Rina',
+    aliases: ['rina', 'kak rina', 'rina s', 'rina susanti'],
+  },
+  {
+    id: 'T-YOSUA',
+    name: 'Yosua',
+    display: 'Kak Yosua',
+    aliases: ['yosua', 'kak yosua'],
+  },
+  {
+    id: 'T-MEGA',
+    name: 'Mega',
+    display: 'Kak Mega',
+    aliases: ['mega', 'kak mega'],
+  },
+]
+
+function maskPhone(digits: string): string {
+  const norm = digits.startsWith('62') ? `0${digits.slice(2)}` : digits
+  if (norm.length <= 4) return norm
+  const prefix = norm.slice(0, 4)
+  const suffix = norm.slice(-4)
+  const stars = '*'.repeat(Math.max(2, norm.length - 8))
+  return `${prefix}${stars}${suffix}`
 }
 
 export const mockApi = {
@@ -327,37 +341,74 @@ export const mockApi = {
     const trimmed = name.trim()
     const rows = studentsFixture.rows as StudentRecord[]
 
-    // Check if query is a teacher alias ("rina s")
-    const norm = trimmed.toLowerCase().replace(/\./g, '').trim()
-    if (norm === 'rina s' || norm === 'rina' || norm === 'kak rina') {
-      const rinaStudents = rows
-        .filter((s) => s.teacher_id === 'T-RINA')
+    // 1. Detect phone number (digits with optional +, spaces, hyphens)
+    const digitsOnly = trimmed.replace(/\D/g, '')
+    if (digitsOnly.length >= 8 && /^[+\d\s\-().]+$/.test(trimmed)) {
+      const masked = maskPhone(digitsOnly)
+      const last4 = digitsOnly.slice(-4)
+      const matchedStudents = rows
+        .filter((s) => s.phone_masked.endsWith(last4))
         .map((s) => ({
           id: s.id,
           name: s.name,
+          phone_masked: s.phone_masked,
           teacher: s.teacher,
           status: s.status,
           sessions_left: s.sessions_left,
-          score: 0.9,
-          kind: 'match' as const,
+          join: s.join,
         }))
       return {
+        kind: 'phone',
         query: trimmed,
-        matches: rinaStudents,
-        near: [],
-        ambiguous: true,
-        no_match: false,
-        note: '"rina s" dinormalisasi ke guru Kak Rina (Rina Susanti). Menampilkan semua muridnya.',
+        masked,
+        students: matchedStudents,
       }
     }
 
+    // 2. Detect teacher alias (e.g. "rina s", "Kak Rina", "yosua", "mega")
+    const teacherKey = trimmed
+      .toLowerCase()
+      .replace(/\./g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const strippedTeacher = teacherKey.replace(/^kak\s+/, '').trim()
+    const matchedTeacher = MOCK_TEACHERS.find(
+      (t) => t.aliases.includes(teacherKey) || t.aliases.includes(strippedTeacher),
+    )
+    if (matchedTeacher) {
+      const teacherStudents = rows
+        .filter((s) => s.teacher_id === matchedTeacher.id)
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          phone_masked: s.phone_masked,
+          teacher: s.teacher,
+          status: s.status,
+          sessions_left: s.sessions_left,
+          join: s.join,
+        }))
+      return {
+        kind: 'teacher',
+        query: trimmed,
+        teacher: {
+          id: matchedTeacher.id,
+          name: matchedTeacher.name,
+          display: matchedTeacher.display,
+        },
+        students: teacherStudents,
+      }
+    }
+
+    // 3. Name matching (SPEC 3.3)
     const scored: NameMatchCandidate[] = rows
       .map((s) => ({
         id: s.id,
         name: s.name,
+        phone_masked: s.phone_masked,
         teacher: s.teacher,
         status: s.status,
         sessions_left: s.sessions_left,
+        join: s.join,
         score: scoreName(trimmed, s),
       }))
       .sort((a, b) => b.score - a.score)
@@ -371,6 +422,7 @@ export const mockApi = {
       .map((c) => ({ ...c, kind: 'near' as const }))
 
     return {
+      kind: 'name',
       query: trimmed,
       matches,
       near,
