@@ -263,7 +263,10 @@ export function SkorScreen() {
       {/* Main Side-by-Side Comparison Results */}
       {hasResults && (() => {
         const models = rawData.models
-        const meanWinner = pickWinner(models, (m) => m.mean_accuracy, 'high')
+        const equalRuns = new Set(models.map((m) => m.runs.length)).size === 1
+        const meanWinner = equalRuns
+          ? pickWinner(models, (m) => m.mean_accuracy, 'high')
+          : { label: 'Belum setara: jumlah run berbeda', tied: true, winnerProfile: null }
         const costWinner = pickWinner(models, (m) => m.cost_idr_per_1000, 'low')
         const tokenWinner = pickWinner(
           models,
@@ -314,7 +317,10 @@ export function SkorScreen() {
                     <div className="grid grid-cols-2 gap-4 pt-2 border-t border-line">
                       <div>
                         <span className="block text-[11px] font-semibold text-text-dim">
-                          Rata-rata 3 run
+                          Rata-rata {m.runs.length} dari {rawData.runs_per_model} run
+                          {m.runs.length < rawData.runs_per_model && (
+                            <span className="ml-1.5 text-amber">belum lengkap</span>
+                          )}
                         </span>
                         <span className="block mt-0.5 font-mono text-3xl font-extrabold text-amber tabular-nums">
                           <CountUp
