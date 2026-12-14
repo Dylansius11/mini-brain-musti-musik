@@ -40,7 +40,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     },
   })
 
-  if (res.status === 503) {
+  if (res.status === 503 || res.status === 429) {
     let body: { error?: { code?: string; message?: string }; retry_after_s?: number } = {}
     try {
       body = (await res.json()) as typeof body
