@@ -128,6 +128,14 @@ def check_authority(
     return "*" in allowed or domain.strip().lower() in allowed
 
 
+class NoAuthorityError(Exception):
+    """The named person cannot decide the proposal."""
+
+
+class MissingReasonError(Exception):
+    """A rejection requires a reason."""
+
+
 def parse_chat_excerpt(chat: str, default_date: str) -> tuple[str, list[dict[str, str]]]:
     """Parse optional date header and HH.MM Speaker: text lines from a chat excerpt."""
     chat_date = default_date
@@ -422,6 +430,7 @@ class ProposalService:
                     "created_at": now_iso,
                     "decided_at": None,
                     "decided_by": None,
+                    "reason": None,
                     "diff": diff,
                 }
             )
@@ -547,10 +556,28 @@ class ProposalService:
 
     def list_proposals(self, status: str | None = None) -> list[dict[str, Any]]:
         all_p = self.store.load_all()
+        for proposal in all_p:
+            proposal.setdefault("reason", proposal.get("rejection_reason"))
         if status:
             want = status.strip().lower()
             return [p for p in all_p if p["status"] == want]
         return all_p
+
+    def _check_decider(self, proposal: dict[str, Any], decided_by: str) -> str:
+        if proposal["op"] == "add":
+            domain = "*"
+        else:
+            rule = self.rules_store.get_rule(proposal["rule_id"], self.config.today)
+            if rule is None:
+                raise KeyError(f"Aturan {proposal['rule_id']} tidak ditemukan.")
+            domain = rule["domain"]
+        person = self.people.get(decided_by.strip().lower())
+        if not check_authority(decided_by, domain, self.people):
+            role = person["role"] if person else "tidak dikenal"
+            raise NoAuthorityError(
+                f"{decided_by.strip()} (peran: {role}) tidak berwenang untuk domain {domain}."
+            )
+        return person["name"]
 
     def _find_impacted_questions(self, rule_id: str) -> list[dict[str, Any]]:
         """Return questions citing rule_id from ask_history or fallback to gold sample sources."""
@@ -598,6 +625,9 @@ class ProposalService:
             raise KeyError(f"Usulan {proposal_id} tidak ditemukan.")
         if proposal["status"] != "pending":
             raise ValueError(f"Usulan {proposal_id} sudah berstatus {proposal['status']}.")
+        decider = self._check_decider(proposal, decided_by)
+        decided_at = datetime.now(WIB).isoformat(timespec="seconds")
+        audit = {"decided_by": decider, "decided_at": decided_at, "proposal_id": proposal_id}
 
         rid = proposal["rule_id"]
         op = proposal["op"]
@@ -633,15 +663,19 @@ class ProposalService:
                 rid,
                 effective_from=eff_date,
                 status=str(proposal["new_status"]),
+                **audit,
             )
         elif op == "retire":
-            self.rules_store.append_version(rid, effective_from=eff_date, status="retired")
+            self.rules_store.append_version(
+                rid, effective_from=eff_date, status="retired", **audit
+            )
         elif op == "amend":
             self.rules_store.append_version(
                 rid,
                 effective_from=eff_date,
                 status="active",
                 text=str(proposal["new_text"]),
+                **audit,
             )
         elif op == "add":
             self.rules_store.add_rule(
@@ -650,11 +684,12 @@ class ProposalService:
                 domain="general",
                 effective_from=eff_date,
                 text=str(proposal["new_text"]),
+                **audit,
             )
 
         proposal["status"] = "approved"
-        proposal["decided_at"] = datetime.now(WIB).isoformat(timespec="seconds")
-        proposal["decided_by"] = decided_by.strip()
+        proposal["decided_at"] = decided_at
+        proposal["decided_by"] = decider
         self.store.upsert(proposal)
 
         # Re-ask every impacted question against the updated rules
@@ -697,11 +732,14 @@ class ProposalService:
             raise KeyError(f"Usulan {proposal_id} tidak ditemukan.")
         if proposal["status"] != "pending":
             raise ValueError(f"Usulan {proposal_id} sudah berstatus {proposal['status']}.")
+        decider = self._check_decider(proposal, decided_by)
+        if not reason or not reason.strip():
+            raise MissingReasonError("Alasan penolakan wajib diisi.")
 
         proposal["status"] = "rejected"
         proposal["decided_at"] = datetime.now(WIB).isoformat(timespec="seconds")
-        proposal["decided_by"] = decided_by.strip()
-        if reason:
-            proposal["rejection_reason"] = mask_phones_in_text(reason.strip())
+        proposal["decided_by"] = decider
+        proposal["reason"] = mask_phones_in_text(reason.strip())
+        proposal["rejection_reason"] = proposal["reason"]
         self.store.upsert(proposal)
         return {"proposal": proposal}

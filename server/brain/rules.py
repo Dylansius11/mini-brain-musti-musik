@@ -87,17 +87,6 @@ class RulesStore:
         overlay = self._load_overlay()
         by_id = {r["id"]: r for r in rules}
 
-        for rule_id, extra_versions in overlay["appended_versions"].items():
-            if rule_id in by_id:
-                for v in extra_versions:
-                    by_id[rule_id]["versions"].append(
-                        {
-                            "effective_from": _to_iso(v["effective_from"]),
-                            "status": str(v["status"]),
-                            "text": str(v["text"]),
-                        }
-                    )
-
         for added in overlay["added_rules"]:
             rid = str(added["id"])
             if rid not in by_id:
@@ -109,6 +98,7 @@ class RulesStore:
                     "supersedes": [str(s) for s in added.get("supersedes", [])],
                     "versions": [
                         {
+                            **v,
                             "effective_from": _to_iso(v["effective_from"]),
                             "status": str(v["status"]),
                             "text": str(v["text"]),
@@ -118,6 +108,17 @@ class RulesStore:
                 }
                 rules.append(rule_entry)
                 by_id[rid] = rule_entry
+        for rule_id, extra_versions in overlay["appended_versions"].items():
+            if rule_id in by_id:
+                by_id[rule_id]["versions"].extend(
+                    {
+                        **v,
+                        "effective_from": _to_iso(v["effective_from"]),
+                        "status": str(v["status"]),
+                        "text": str(v["text"]),
+                    }
+                    for v in extra_versions
+                )
 
         return rules
 
@@ -230,6 +231,9 @@ class RulesStore:
         effective_from: str,
         status: str,
         text: str | None = None,
+        decided_by: str | None = None,
+        decided_at: str | None = None,
+        proposal_id: str | None = None,
     ) -> dict[str, Any]:
         """Append a new version for an existing rule into rules.overlay.yaml."""
         rid = rule_id.strip().upper()
@@ -243,6 +247,11 @@ class RulesStore:
             "status": status,
             "text": text if text is not None else latest_text,
         }
+        new_version.update({
+            key: value for key, value in {
+                "decided_by": decided_by, "decided_at": decided_at, "proposal_id": proposal_id,
+            }.items() if value is not None
+        })
         overlay = self._load_overlay()
         overlay["appended_versions"].setdefault(rid, []).append(new_version)
         self._save_overlay(overlay)
@@ -257,6 +266,9 @@ class RulesStore:
         effective_from: str,
         text: str,
         status: str = "active",
+        decided_by: str | None = None,
+        decided_at: str | None = None,
+        proposal_id: str | None = None,
     ) -> dict[str, Any]:
         """Add a brand-new rule into rules.overlay.yaml."""
         rid = rule_id.strip().upper()
@@ -269,6 +281,11 @@ class RulesStore:
             "supersedes": [],
             "versions": [{"effective_from": iso, "status": status, "text": text}],
         }
+        new_rule["versions"][0].update({
+            key: value for key, value in {
+                "decided_by": decided_by, "decided_at": decided_at, "proposal_id": proposal_id,
+            }.items() if value is not None
+        })
         overlay = self._load_overlay()
         overlay["added_rules"].append(new_rule)
         self._save_overlay(overlay)

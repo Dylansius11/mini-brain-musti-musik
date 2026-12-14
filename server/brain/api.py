@@ -23,7 +23,7 @@ from brain.llm import LLMError, ModelClient, RateLimitExhaustedError
 from brain.matchers import match_query
 from brain.payments import clean_payments
 from brain.privacy import mask_phones_in_obj, mask_phones_in_text
-from brain.proposals import ProposalService, ProposalStore
+from brain.proposals import MissingReasonError, NoAuthorityError, ProposalService, ProposalStore
 from brain.rules import RulesStore
 from brain.schemas import (
     ApproveProposalRequest,
@@ -242,6 +242,10 @@ def create_app(
     def get_samples() -> dict[str, Any]:
         return {"questions": state.samples}
 
+    @app.get("/api/people")
+    def get_people() -> dict[str, Any]:
+        return {"people": list(state.proposals.people.values())}
+
     @app.get("/api/rules")
     def get_rules(as_of: str | None = None) -> dict[str, Any]:
         effective_as_of = as_of or cfg.today
@@ -330,6 +334,11 @@ def create_app(
     def post_approve_proposal(proposal_id: str, body: ApproveProposalRequest) -> Any:
         try:
             return state.proposals.approve(proposal_id, body.decided_by)
+        except NoAuthorityError as exc:
+            return JSONResponse(
+                status_code=403,
+                content={"error": "no_authority", "message": mask_phones_in_text(str(exc))},
+            )
         except KeyError as exc:
             return _error_response(404, "not_found", str(exc))
         except ValueError as exc:
@@ -339,6 +348,13 @@ def create_app(
     def post_reject_proposal(proposal_id: str, body: RejectProposalRequest) -> Any:
         try:
             return state.proposals.reject(proposal_id, body.decided_by, reason=body.reason)
+        except NoAuthorityError as exc:
+            return JSONResponse(
+                status_code=403,
+                content={"error": "no_authority", "message": mask_phones_in_text(str(exc))},
+            )
+        except MissingReasonError as exc:
+            return _error_response(400, "invalid_request", str(exc))
         except KeyError as exc:
             return _error_response(404, "not_found", str(exc))
         except ValueError as exc:

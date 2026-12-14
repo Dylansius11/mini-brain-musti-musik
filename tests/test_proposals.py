@@ -262,14 +262,14 @@ def test_approve_reject_and_reset_api_flow(tmp_path: Path) -> None:
         # Reject p_02 leaves overlay untouched
         rej = client.post(
             "/api/proposals/p_02/reject",
-            json={"decided_by": "Dylan", "reason": "Tunggu konfirmasi"},
+            json={"decided_by": "Head Sales", "reason": "Tunggu konfirmasi"},
         )
         assert rej.status_code == 200
         assert rej.json()["proposal"]["status"] == "rejected"
         assert not (tmp_path / "rules.overlay.yaml").exists()
 
         # Approve p_01 writes overlay and re-asks Q6
-        appr = client.post("/api/proposals/p_01/approve", json={"decided_by": "Dylan"})
+        appr = client.post("/api/proposals/p_01/approve", json={"decided_by": "Head Sales"})
         assert appr.status_code == 200
         data = appr.json()
         assert data["proposal"]["status"] == "approved"
@@ -279,7 +279,7 @@ def test_approve_reject_and_reset_api_flow(tmp_path: Path) -> None:
         assert (tmp_path / "rules.overlay.yaml").exists()
 
         # Re-approving returns 409 conflict
-        dup = client.post("/api/proposals/p_01/approve", json={"decided_by": "Dylan"})
+        dup = client.post("/api/proposals/p_01/approve", json={"decided_by": "Head Sales"})
         assert dup.status_code == 409
 
         # State reset clears overlay and proposals
