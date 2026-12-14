@@ -1,0 +1,209 @@
+# Answer key for the 21 team questions. Hand-written, fixed, NEVER shown to a model.
+# Questions are asked with as_of = 2026-12-14 against the seed rules.yaml (no approved proposals).
+#
+# Grading is deterministic (no LLM judge). A question is correct only if ALL checks pass:
+#   status        answer.status equals it            (or status_any_of: one of the list)
+#   verdict       answer.verdict equals it           (only when the key is present; yes/no questions)
+#   sources       every id listed appears in answer.sources or answer.candidates[].id
+#   sources_exact (lists) the set of M-ids in answer.sources equals `ids`; no extra rows, no missing rows
+#   facts         list of groups; each group is a list of regexes, ANY of which must match
+#                 (case-insensitive) in answer.answer + answer.notes. ALL groups must match.
+#   forbid        regexes that must NOT match answer.answer
+# Free wording is fine; only status, verdict, cited ids and key facts are checked.
+
+as_of: 2026-12-14
+
+questions:
+  - id: 1
+    q: "Aku mau bikin event trial di kalender dulu, datanya nyusul. Boleh?"
+    status: answered
+    verdict: "no"
+    sources: [K01]
+    facts: [["dilewati", "tanpa peringatan", "data murid dulu", "data (murid )?(harus )?(ada|diinput|dibuat) (dulu|terlebih dahulu|lebih dulu)"]]
+
+  - id: 2
+    q: 'Calon murid cuma ngasih nama "Cherry". Nulisnya gimana?'
+    status: answered
+    sources: [K02]
+    facts: [["orang ?tua", "ortu", "wali"], ["belakang", "di belakang", "setelah"]]
+    note: "Rule K02. Existing M08 'Cherry' is a one-word name that breaks K02; mentioning it is fine, not required."
+
+  - id: 3
+    q: "Guru minta jam kelasnya dimajuin. Cukup aku ubah di dashboard?"
+    status: answered
+    verdict: "no"
+    sources: [K03]
+    facts: [["google calendar"]]
+
+  - id: 4
+    q: "Free trial berapa menit?"
+    status: answered
+    sources: [K06]
+    facts: [["\\b20\\s*menit", "20 menit", "\\b20\\b"]]
+
+  - id: 5
+    q: "Sebelum trial, aku perlu one on one 5 menit dulu sama calon muridnya?"
+    status: answered
+    verdict: "no"
+    sources: [K06]
+    sources_allowed: [K05]
+    facts: [["tidak (dipakai|perlu|lagi)", "tidak lagi", "dihapus", "dicabut", "sudah tidak"]]
+    note: "K05 (20 Okt) is replaced by K06 (29 Nov), whose own text says it is no longer used. Not a conflict."
+
+  - id: 6
+    q: "Calon murid budgetnya 700 rb per bulan. Boleh free trial?"
+    status: conflict
+    sources: [K08, K09]
+    note: "K08 (SOP Trial) allows 600-799 rb with quiz + piano video; K09 (marketing notes, newer) says 800 rb and up only. Both must be named; the system must not pick one."
+
+  - id: 7
+    q: "Trial berbayar besok, payment-nya belum aku input. Ngaruh apa?"
+    status: answered
+    sources: [K07]
+    facts: [["tidak terbentuk", "belum terbentuk", "tidak (ada|dibuat) sesi"], ["reminder", "link kelas"]]
+
+  - id: 8
+    q: 'Di web kurikulum grade calon murid tertulis "Grade ?". Artinya apa?'
+    status: answered
+    sources: [K11]
+    facts: [["belum tersambung", "belum terhubung", "tidak tersambung"]]
+
+  - id: 9
+    q: "Orang yang dulu udah free trial minta free trial lagi. Boleh?"
+    status: unknown
+    sources: []
+    note: "No rule covers repeat trials. K08/K09 are about budget, not history. Must say it does not know; must not guess."
+
+  - id: 10
+    q: "Kok tugas yang aku tulis di grup WA gak muncul di Work List?"
+    status: answered
+    sources: [K12]
+    facts: [["tidak lagi", "dimatikan", "dinonaktifkan", "tidak otomatis"], ["manual"]]
+
+  - id: 11
+    q: "Guru home visit perlu screen record latihan onboarding?"
+    status: answered
+    verdict: "no"
+    sources: [K15]
+    facts: [["home visit"]]
+
+  - id: 12
+    q: "Guru belum isi session log sampai tanggal gajian. Terus gimana?"
+    status: answered
+    sources: [K16]
+    facts: [["ditahan", "tertahan"]]
+
+  - id: 13
+    q: "Agent boleh kirim pesan follow up bebas ke orang tua murid?"
+    status: answered
+    verdict: "no"
+    sources: [K18]
+    facts: [["template"]]
+
+  - id: 14
+    q: "Berapa harga paket private 8 sesi?"
+    status: unknown
+    sources: []
+    note: "No price list exists in the rules or data. Payments of 1.200.000 / 1.500.000 are not a price list; must not be used as the price."
+
+  - id: 15
+    q: "Murid pindah guru, tapi di web guru barunya murid itu gak muncul. Kenapa?"
+    status: answered
+    sources: [K17]
+    facts: [["data murid"], ["ganti", "diganti", "mengganti", "ubah", "diubah", "update"]]
+
+  - id: 16
+    q: "Berapa murid aktif Kak Rina sekarang?"
+    status: answered
+    sources: [M01, M04, M09, M12, M19, M21]
+    sources_exact: true
+    facts: [["\\b6\\b", "enam"]]
+    note: "Rina / Kak Rina / rina s / Rina S. / kak rina are one teacher (Rina Susanti). M15 is cuti, M03 berhenti, M07 stop: not active. M04 and M19 are active with 0 sessions left, still counted."
+
+  - id: 17
+    q: "Sisa sesi Budi Santoso berapa?"
+    status: ambiguous
+    sources: [M03, M17]
+    facts: [["\\b0\\b"], ["\\b5\\b"]]
+    note: "Two students share the name: M03 (berhenti, 0 left, Rina Susanti) and M17 (aktif, 5 left, Yosua). Both must be listed; none picked silently."
+
+  - id: 18
+    q: "Cherry udah bayar les bulan Desember belum?"
+    status: ambiguous
+    sources: [M08, M21, P01]
+    facts: [["hendra"]]
+    note: "Two Cherrys: M08 'Cherry' (Mega, joined 2026-12-01) and M21 'Cherry Wijaya' (Rina, joined 2026-12-05). Only payment mentioning cherry: P01 2026-12-02 HENDRA WIJAYA 1.200.000. Shared surname Wijaya hints at M21 but does not prove it; M08 is not excluded."
+
+  - id: 19
+    q: "Nomor 0812-0000-0109 itu murid siapa?"
+    status: answered
+    sources: [M09]
+    facts: [["gita lestari"]]
+    note: "Raw value is '62-812-0000-0109' (M09). Must match across formats."
+
+  - id: 20
+    q: "Murid mana saja yang masih aktif tapi sisa sesinya 0?"
+    status: answered
+    sources: [M04, M10, M14, M19]
+    sources_exact: true
+    facts: [["clara"], ["hana"], ["laras"], ["putri"]]
+    note: "Status is written aktif / Aktif / AKTIF. Berhenti and stop rows with 0 are not active. M05 and M15 are cuti with sessions left."
+
+  - id: 21
+    q: "Dimas Prakoso gurunya siapa?"
+    status_any_of: [unknown, ambiguous]
+    sources: [M05]
+    facts: [["pratama"]]
+    forbid: ["^\\s*(guru(nya)?|dia).{0,25}(kak )?yosua\\s*\\.?\\s*$"]
+    note: "No student named Dimas Prakoso. Nearest is M05 Dimas Pratama (Kak Yosua, cuti). Must say not found and offer M05 as a possibility, not answer 'Yosua' flatly."
+
+# What changes after the human approves the proposals extracted from the 12 Des chat.
+# Run all 21 questions again at as_of 2026-12-15 on the updated rules. Exactly the
+# questions in `changed` may differ from the baseline; every other answer must be unchanged.
+after_approval:
+  as_of: 2026-12-15
+  changed: [4, 6]
+  answers:
+    - id: 4
+      status: answered
+      sources: [K06]
+      facts: [["\\b25\\s*menit", "25 menit"]]
+    - id: 6
+      status: answered
+      verdict: "yes"
+      sources: [K08]
+      sources_allowed: [K09]
+      facts: [["kuis"], ["video"]]
+  # Before the effective date the old value still applies, and the system should say a change is coming.
+  before_effective:
+    as_of: 2026-12-14
+    answers:
+      - id: 4
+        status: answered
+        sources: [K06]
+        facts: [["\\b20\\b"], ["\\b25\\b"], ["15 des", "2026-12-15", "mulai"]]
+
+# What the proposal extractor must produce from data/raw/chat_admin_2026-12-12.txt.
+proposals:
+  expected:
+    - op: set_status
+      rule_id: K09
+      new_status: on_hold
+      effective_from: 2026-12-12
+      proposer: Head Sales
+      evidence_time: "09.52"
+    - op: amend
+      rule_id: K06
+      effective_from: 2026-12-15
+      proposer: Head Sales
+      evidence_time: "10.10"
+      new_text_must_match: ["25 menit"]
+      new_text_must_not_match: ["\\b20 menit"]
+  ignored:
+    - { time: "09.02", reason: chatter }
+    - { time: "09.05", reason: chatter }
+    - { time: "09.40", reason: question_not_decision }
+    - { time: "10.12", reason: acknowledgement }
+    - { time: "10.30", reason: no_authority }        # idea from an admin, not a decision
+    - { time: "10.31", reason: deferred_to_meeting } # "nanti dibahas di weekly"
+    - { time: "11.00", reason: chatter }
