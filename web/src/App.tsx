@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { AppShell, type NavTab } from './components/layout/AppShell'
+import { TooltipProvider } from './components/ui/Overlay'
+import { KitScreen } from './screens/KitScreen'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,6 +25,9 @@ function getInitialTab(): NavTab {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>(getInitialTab)
+  const isKitMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('kit') === '1'
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,16 +60,22 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <AppShell activeTab={activeTab} onTabChange={handleTabChange}>
-          <section className="py-12">
-            <h1 className="text-[2rem] font-extrabold tracking-tight">
-              Otak Mini <span className="text-amber">Musti Musik</span>
-            </h1>
-            <p className="mt-2 text-text-dim">
-              Halaman aktif: <span className="font-mono text-text">{activeTab}</span>
-            </p>
-          </section>
-        </AppShell>
+        <TooltipProvider>
+          <AppShell activeTab={activeTab} onTabChange={handleTabChange}>
+            {isKitMode ? (
+              <KitScreen />
+            ) : (
+              <section className="py-12">
+                <h1 className="text-[2rem] font-extrabold tracking-tight">
+                  Otak Mini <span className="text-amber">Musti Musik</span>
+                </h1>
+                <p className="mt-2 text-text-dim">
+                  Halaman aktif: <span className="font-mono text-text">{activeTab}</span>
+                </p>
+              </section>
+            )}
+          </AppShell>
+        </TooltipProvider>
       </QueryClientProvider>
     </MotionConfig>
   )
