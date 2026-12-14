@@ -75,6 +75,8 @@ export interface RuleVersion {
   status: string
   text: string
   decided_by?: string | null
+  decided_at?: string | null
+  proposal_id?: string | null
 }
 
 export interface RuleRecord {
@@ -201,6 +203,18 @@ export type NameMatchResponse =
   | NameMatchByTeacherResponse
 
 export type ProposalOp = 'set_status' | 'amend' | 'add' | 'retire'
+export interface Person {
+  name: string
+  role: string
+  can_decide: string[]
+}
+
+export function canPersonDecide(person: Person | undefined, domain: string | undefined): boolean {
+  if (!person) return false
+  if (person.can_decide.includes('*')) return true
+  return !!domain && person.can_decide.includes(domain.toLowerCase())
+}
+
 export type ProposalStatus = 'pending' | 'approved' | 'rejected'
 
 export interface Proposal {
@@ -221,6 +235,7 @@ export interface Proposal {
   created_at: string
   decided_at: string | null
   decided_by: string | null
+  reason?: string | null
   diff?: {
     from: string
     to: string

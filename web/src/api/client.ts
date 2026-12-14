@@ -9,6 +9,7 @@ import {
   type NameMatchResponse,
   type PaymentRecord,
   type PaymentsResponse,
+  type Person,
   type Proposal,
   type RuleRecord,
   type RulesResponse,
@@ -63,8 +64,16 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let msg = `Permintaan gagal (${res.status})`
     try {
-      const body = (await res.json()) as { error?: { message?: string }; detail?: string }
-      msg = body.error?.message || body.detail || msg
+      const body = (await res.json()) as {
+        error?: { message?: string } | string
+        message?: string
+        detail?: string
+      }
+      msg =
+        (typeof body.error === 'object' ? body.error?.message : undefined) ||
+        body.message ||
+        body.detail ||
+        msg
     } catch {
       // ignore
     }
@@ -165,8 +174,13 @@ export const api = {
     })
   },
 
-  async rejectProposal(id: string, decidedBy: string, reason?: string): Promise<{ proposal: Proposal }> {
-    if (isMockMode()) return (await loadMockApi()).rejectProposal(id, decidedBy)
+  async getPeople(): Promise<{ people: Person[] }> {
+    if (isMockMode()) return (await loadMockApi()).getPeople()
+    return requestJson<{ people: Person[] }>('/people')
+  },
+
+  async rejectProposal(id: string, decidedBy: string, reason: string): Promise<{ proposal: Proposal }> {
+    if (isMockMode()) return (await loadMockApi()).rejectProposal(id, decidedBy, reason)
     return requestJson<{ proposal: Proposal }>(`/proposals/${encodeURIComponent(id)}/reject`, {
       method: 'POST',
       body: JSON.stringify({ decided_by: decidedBy, reason }),

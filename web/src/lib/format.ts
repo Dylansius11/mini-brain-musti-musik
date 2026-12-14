@@ -24,6 +24,18 @@ export function formatDateId(iso: string): string {
   return `${day} ${MONTHS_ID[monthIdx]} ${year}`
 }
 
+/** "14 Des 2026, 16.20 WIB" from an ISO timestamp with any offset. */
+export function formatDateTimeId(iso: string): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return formatDateId(iso)
+  const date = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+  const time = d
+    .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' })
+    .replace(':', '.')
+  return `${formatDateId(date)}, ${time} WIB`
+}
+
 export function formatRupiah(amount: number): string {
   const rounded = Math.round(amount)
   return `Rp${rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`

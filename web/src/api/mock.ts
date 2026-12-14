@@ -20,6 +20,7 @@ import type {
   NameMatchResponse,
   PaymentRecord,
   PaymentsResponse,
+  Person,
   Proposal,
   RuleRecord,
   RulesResponse,
@@ -28,7 +29,7 @@ import type {
   StudentRecord,
   StudentsResponse,
 } from './types'
-import { RateLimitError } from './types'
+import { RateLimitError, canPersonDecide } from './types'
 
 export const SAMPLE_CHAT_12_DES = `Grup Admin, 12 Des 2026
 
@@ -46,6 +47,8 @@ interface MockState {
   approvedIds: Set<string>
   rejectedIds: Set<string>
   decidedBy: Record<string, string>
+  decidedAt: Record<string, string>
+  reasons: Record<string, string>
   extractedOnce: boolean
 }
 
@@ -53,7 +56,45 @@ const state: MockState = {
   approvedIds: new Set<string>(),
   rejectedIds: new Set<string>(),
   decidedBy: {},
+  decidedAt: {},
+  reasons: {},
   extractedOnce: false,
+}
+
+const MOCK_PEOPLE: Person[] = [
+  { name: 'Head Sales', role: 'head_sales', can_decide: ['trial', 'sales', 'pricing', 'messaging'] },
+  { name: 'Founder', role: 'founder', can_decide: ['*'] },
+  { name: 'Admin A', role: 'admin', can_decide: [] },
+  { name: 'Admin B', role: 'admin', can_decide: [] },
+]
+
+// Both mock proposals touch rules in the trial domain.
+function assertMayDecide(name: string) {
+  const person = MOCK_PEOPLE.find((p) => p.name === name)
+  if (!canPersonDecide(person, 'trial')) {
+    throw new Error(`${name} tidak berwenang menyetujui aturan di domain trial.`)
+  }
+}
+
+function withDecision(p: Proposal): Proposal {
+  if (state.approvedIds.has(p.id)) {
+    return {
+      ...p,
+      status: 'approved',
+      decided_by: state.decidedBy[p.id],
+      decided_at: state.decidedAt[p.id],
+    }
+  }
+  if (state.rejectedIds.has(p.id)) {
+    return {
+      ...p,
+      status: 'rejected',
+      decided_by: state.decidedBy[p.id],
+      decided_at: state.decidedAt[p.id],
+      reason: state.reasons[p.id],
+    }
+  }
+  return p
 }
 
 function sleep(ms: number) {
@@ -75,7 +116,9 @@ function buildEffectiveRules(asOf: string): RuleRecord[] {
         effective_from: '2026-12-12',
         status: 'on_hold',
         text: rule.text,
-        decided_by: state.decidedBy.p_01 || 'Dylan',
+        decided_by: state.decidedBy.p_01,
+        decided_at: state.decidedAt.p_01,
+        proposal_id: 'p_01',
       })
     }
 
@@ -84,7 +127,9 @@ function buildEffectiveRules(asOf: string): RuleRecord[] {
         effective_from: '2026-12-15',
         status: 'active',
         text: 'Free trial berlangsung 25 menit. Jangan tawarkan diskon atau paket di luar daftar harga. One on one 5 menit dengan admin sebelum trial tidak dipakai lagi.',
-        decided_by: state.decidedBy.p_02 || 'Dylan',
+        decided_by: state.decidedBy.p_02,
+        decided_at: state.decidedAt.p_02,
+        proposal_id: 'p_02',
       })
     }
 
@@ -435,25 +480,7 @@ export const mockApi = {
     await sleep(450)
     state.extractedOnce = true
     const data = clone(proposalsExtractFixture) as ExtractProposalsResponse
-    data.proposals = data.proposals.map((p) => {
-      if (state.approvedIds.has(p.id)) {
-        return {
-          ...p,
-          status: 'approved',
-          decided_by: state.decidedBy[p.id] || 'Dylan',
-          decided_at: new Date().toISOString(),
-        }
-      }
-      if (state.rejectedIds.has(p.id)) {
-        return {
-          ...p,
-          status: 'rejected',
-          decided_by: state.decidedBy[p.id] || 'Dylan',
-          decided_at: new Date().toISOString(),
-        }
-      }
-      return p
-    })
+    data.proposals = data.proposals.map(withDecision)
     return data
   },
 
@@ -461,15 +488,21 @@ export const mockApi = {
     if (!state.extractedOnce) {
       return { proposals: [] }
     }
-    const data = await this.extractProposals('')
-    return { proposals: data.proposals }
+    const base = clone(proposalsExtractFixture.proposals) as Proposal[]
+    return { proposals: base.map(withDecision) }
+  },
+
+  async getPeople(): Promise<{ people: Person[] }> {
+    return { people: clone(MOCK_PEOPLE) }
   },
 
   async approveProposal(id: string, decidedBy: string): Promise<ApproveProposalResponse> {
     await sleep(420)
+    assertMayDecide(decidedBy)
     state.approvedIds.add(id)
     state.rejectedIds.delete(id)
     state.decidedBy[id] = decidedBy
+    state.decidedAt[id] = new Date().toISOString()
 
     const base =
       id === 'p_01'
@@ -477,26 +510,27 @@ export const mockApi = {
         : (clone(approveP02Fixture) as ApproveProposalResponse)
 
     base.proposal.decided_by = decidedBy
-    base.proposal.decided_at = new Date().toISOString()
+    base.proposal.decided_at = state.decidedAt[id]
     return base
   },
 
-  async rejectProposal(id: string, decidedBy: string): Promise<{ proposal: Proposal }> {
+  async rejectProposal(
+    id: string,
+    decidedBy: string,
+    reason: string,
+  ): Promise<{ proposal: Proposal }> {
     await sleep(220)
+    assertMayDecide(decidedBy)
+    if (!reason.trim()) throw new Error('Alasan penolakan wajib diisi.')
     state.rejectedIds.add(id)
     state.approvedIds.delete(id)
     state.decidedBy[id] = decidedBy
+    state.decidedAt[id] = new Date().toISOString()
+    state.reasons[id] = reason.trim()
 
     const found = (proposalsExtractFixture.proposals as Proposal[]).find((p) => p.id === id)
     if (!found) throw new Error(`Usulan ${id} tidak ditemukan`)
-    return {
-      proposal: {
-        ...clone(found),
-        status: 'rejected',
-        decided_by: decidedBy,
-        decided_at: new Date().toISOString(),
-      },
-    }
+    return { proposal: withDecision(clone(found)) }
   },
 
   async resetState(): Promise<{ ok: boolean }> {
@@ -504,6 +538,8 @@ export const mockApi = {
     state.approvedIds.clear()
     state.rejectedIds.clear()
     state.decidedBy = {}
+    state.decidedAt = {}
+    state.reasons = {}
     state.extractedOnce = false
     return { ok: true }
   },
