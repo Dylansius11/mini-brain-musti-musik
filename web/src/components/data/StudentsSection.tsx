@@ -53,7 +53,7 @@ function InlineDiffCell({
 }) {
   if (!changed) {
     return (
-      <span className={cn(mono && 'font-mono text-xs tabular-nums', 'text-text')}>
+      <span className={cn(mono && 'font-mono text-xs tabular-nums whitespace-nowrap', 'text-text')}>
         {cleanValue}
       </span>
     )
@@ -79,8 +79,8 @@ function InlineDiffCell({
           mono && 'font-mono text-xs tabular-nums',
         )}
       >
-        <span className="line-through text-text-faint text-[11px]">{rawValue}</span>
-        <span className="rounded bg-amber/15 px-1.5 py-0.5 font-semibold text-amber">
+        <span className="line-through text-text-faint text-[11px] whitespace-nowrap">{rawValue}</span>
+        <span className="rounded bg-amber/15 px-1.5 py-0.5 font-semibold text-amber whitespace-nowrap">
           {cleanValue}
         </span>
       </span>
@@ -282,7 +282,7 @@ export function StudentsSection({
                 <th className="px-3 py-2.5">Guru</th>
                 <th className="px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5 text-right">Sesi</th>
-                <th className="px-3 py-2.5">Join & Temuan</th>
+                <th className="px-3 py-2.5 min-w-[175px]">Join & Temuan</th>
                 <th className="px-3 py-2.5 text-right">Banding</th>
               </tr>
             </thead>
@@ -368,21 +368,23 @@ export function StudentsSection({
                         })}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => onPickCompare(row.id)}
-                        aria-pressed={inCompare}
-                        className={cn(
-                          'inline-flex items-center gap-1 min-h-[30px] rounded-pill border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
-                          inCompare
-                            ? 'border-amber/60 bg-amber/15 text-amber'
-                            : 'border-line bg-bg-2 text-text-dim hover:text-text hover:border-line-strong',
-                        )}
-                      >
-                        <GitCompareArrows className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                        {inCompare ? 'Dipilih' : 'Banding'}
-                      </button>
+                    <td className="px-2.5 py-2.5 text-right whitespace-nowrap">
+                      <Tooltip content={inCompare ? `${row.id} sedang dibandingkan` : `Bandingkan ${row.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => onPickCompare(row.id)}
+                          aria-pressed={inCompare}
+                          aria-label={inCompare ? `${row.id} sedang dibandingkan` : `Bandingkan ${row.id}`}
+                          className={cn(
+                            'inline-flex h-8 w-8 items-center justify-center rounded-[8px] border transition-colors cursor-pointer',
+                            inCompare
+                              ? 'border-amber/60 bg-amber/15 text-amber'
+                              : 'border-line bg-bg-2 text-text-dim hover:text-text hover:border-line-strong',
+                          )}
+                        >
+                          <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </Tooltip>
                     </td>
                   </tr>
                 )

@@ -168,16 +168,15 @@ export function RuleKeyboard({
                 className="flex items-center justify-between border-b border-line pb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-text-faint"
               >
                 <span className="truncate">{span.label}</span>
-                <span className="font-mono hidden xl:inline opacity-75">{span.range}</span>
               </div>
             ))}
           </div>
 
           {/* Conflict dissonant tension arc between the two conflicting keys */}
           {hasConflictArc && (
-            <div className="relative h-5 -mb-1 pointer-events-none" aria-hidden="true">
+            <div className="relative h-8 -mb-1 pointer-events-none" aria-hidden="true">
               <svg
-                viewBox="0 0 1000 24"
+                viewBox="0 0 1000 32"
                 preserveAspectRatio="none"
                 className="w-full h-full overflow-visible"
               >
@@ -189,7 +188,7 @@ export function RuleKeyboard({
                   </linearGradient>
                 </defs>
                 <motion.path
-                  d={`M ${arcX1} 22 Q ${arcMid} 0 ${arcX2} 22`}
+                  d={`M ${arcX1} 30 Q ${arcMid} 4 ${arcX2} 30`}
                   fill="none"
                   stroke="url(#dissonance-grad)"
                   strokeWidth="2.5"
@@ -198,9 +197,15 @@ export function RuleKeyboard({
                   animate={{ pathLength: 1, opacity: 1 }}
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 />
-                <circle cx={arcX1} cy={22} r="3.5" fill="#FF7A66" />
-                <circle cx={arcX2} cy={22} r="3.5" fill="#FF7A66" />
+                <circle cx={arcX1} cy={30} r="3.5" fill="#FF7A66" />
+                <circle cx={arcX2} cy={30} r="3.5" fill="#FF7A66" />
               </svg>
+              <span
+                style={{ left: `${(arcMid / 1000) * 100}%` }}
+                className="absolute -top-1 -translate-x-1/2 rounded-pill border border-st-conflict/45 bg-bg-1 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-st-conflict"
+              >
+                konflik
+              </span>
             </div>
           )}
 

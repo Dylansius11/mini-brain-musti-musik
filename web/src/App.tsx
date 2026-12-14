@@ -3,9 +3,12 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { api } from './api/client'
 import { AppShell, type NavTab } from './components/layout/AppShell'
-import { CommandPalette } from './components/layout/CommandPalette'
 import { TooltipProvider } from './components/ui/Overlay'
 import { TanyaScreen } from './screens/TanyaScreen'
+
+const CommandPalette = lazy(() =>
+  import('./components/layout/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+)
 
 const DataScreen = lazy(() =>
   import('./screens/DataScreen').then((m) => ({ default: m.DataScreen })),
@@ -139,8 +142,6 @@ function AppInner() {
               ) : activeTab === 'tanya' ? (
                 <TanyaScreen
                   asOf={asOf}
-                  today={today}
-                  onAsOfChange={setAsOf}
                   resetSignal={resetSignal}
                   queuedQuestion={queuedQuestion}
                   onQueuedConsumed={() => setQueuedQuestion(null)}
@@ -150,7 +151,6 @@ function AppInner() {
               ) : activeTab === 'aturan' ? (
                 <AturanScreen
                   asOf={asOf}
-                  today={today}
                   onAsOfChange={setAsOf}
                   resetSignal={resetSignal}
                 />
@@ -162,12 +162,16 @@ function AppInner() {
         </AnimatePresence>
       </AppShell>
 
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        onSelectTab={handleTabChange}
-        onAskQuestion={(text) => setQueuedQuestion({ id: Date.now(), text })}
-      />
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            onSelectTab={handleTabChange}
+            onAskQuestion={(text) => setQueuedQuestion({ id: Date.now(), text })}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

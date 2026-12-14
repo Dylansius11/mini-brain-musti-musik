@@ -6,7 +6,6 @@ import { api } from '../api/client'
 import { RateLimitError, type AskResponse } from '../api/types'
 import { STATIC_RULES, STATIC_SAMPLES } from '../data/staticCatalog'
 import { AnswerCard } from '../components/tanya/AnswerCard'
-import { DateControl } from '../components/tanya/DateControl'
 import { RateLimitCard } from '../components/tanya/RateLimitCard'
 import { RuleKeyboard } from '../components/tanya/RuleKeyboard'
 import { StageReadout } from '../components/tanya/StageReadout'
@@ -24,8 +23,6 @@ interface ThreadItem {
 
 interface TanyaScreenProps {
   asOf: string
-  today: string
-  onAsOfChange: (next: string) => void
   resetSignal: number
   queuedQuestion?: { id: number; text: string } | null
   onQueuedConsumed?: () => void
@@ -33,8 +30,6 @@ interface TanyaScreenProps {
 
 export function TanyaScreen({
   asOf,
-  today,
-  onAsOfChange,
   resetSignal,
   queuedQuestion,
   onQueuedConsumed,
@@ -213,8 +208,7 @@ export function TanyaScreen({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <DateControl value={asOf} today={today} onChange={onAsOfChange} />
-                <span className="text-xs text-text-faint hidden sm:inline">
+                <span className="text-xs text-text-faint">
                   Tekan{' '}
                   <kbd className="rounded border border-line-strong bg-bg-2 px-1.5 py-0.5 font-mono text-[11px] text-text-dim">
                     /
@@ -243,12 +237,9 @@ export function TanyaScreen({
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           <div className="lg:col-span-7 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <h1 className="text-xl font-extrabold tracking-tight text-text m-0">
-                  Tanya Otak Mini
-                </h1>
-                <DateControl value={asOf} today={today} onChange={onAsOfChange} />
-              </div>
+              <h1 className="text-xl font-extrabold tracking-tight text-text m-0">
+                Tanya Otak Mini
+              </h1>
               <div className="flex items-center gap-2">
                 <Button
                   variant="secondary"

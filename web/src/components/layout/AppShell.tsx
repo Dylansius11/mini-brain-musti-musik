@@ -345,9 +345,9 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={enableMockInUrl}
-                  className="w-full min-h-[34px] rounded-[8px] bg-amber px-2.5 text-xs font-bold text-ink hover:bg-amber-hi transition-colors cursor-pointer"
+                  className="text-[11px] font-semibold text-amber hover:text-amber-hi underline underline-offset-2 cursor-pointer"
                 >
-                  Buka mode contoh
+                  Pakai data contoh
                 </button>
               )}
             </div>
@@ -412,17 +412,17 @@ export function AppShell({
         <header className="sticky top-0 z-20 h-16 border-b border-line bg-bg/95">
           <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             {/* Left: Mobile Logo OR Desktop Breadcrumb */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => onTabChange('tanya')}
-                className="md:hidden flex items-center gap-2 min-h-[44px] cursor-pointer shrink-0"
+                className="md:hidden flex items-center min-h-[44px] cursor-pointer shrink-0"
                 aria-label="Otak Mini by Musti Musik"
               >
                 <img
                   src="/logo-musti-musik.png"
                   alt="Musti Musik"
-                  className="h-5 w-auto max-w-[118px] object-contain"
+                  className="h-4.5 w-auto max-w-[96px] object-contain"
                 />
               </button>
 
@@ -445,9 +445,10 @@ export function AppShell({
               {mock && (
                 <span
                   role="status"
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-amber/35 bg-amber/10 px-3 py-1.5 text-xs font-semibold text-amber whitespace-nowrap"
+                  className="inline-flex items-center rounded-pill border border-amber/35 bg-amber/10 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold text-amber whitespace-nowrap"
                 >
-                  Data contoh
+                  <span className="sm:hidden">Contoh</span>
+                  <span className="hidden sm:inline">Data contoh</span>
                 </span>
               )}
 

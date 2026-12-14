@@ -7,14 +7,12 @@ import { UsulanPane } from '../components/aturan/UsulanPane'
 
 interface AturanScreenProps {
   asOf: string
-  today: string
   onAsOfChange: (next: string) => void
   resetSignal: number
 }
 
 export function AturanScreen({
   asOf,
-  today,
   onAsOfChange,
   resetSignal,
 }: AturanScreenProps) {
@@ -57,8 +55,6 @@ export function AturanScreen({
         <RulesListPane
           rules={rules}
           asOf={asOf}
-          today={today}
-          onAsOfChange={onAsOfChange}
           recentlyChangedIds={recentlyChangedIds}
           isLoading={rulesQuery.isLoading && rules.length === 0}
         />

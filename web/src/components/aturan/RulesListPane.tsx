@@ -3,7 +3,6 @@ import { Search, ChevronDown, CheckCircle2, PauseCircle, Replace } from 'lucide-
 import type { RuleRecord } from '../../api/types'
 import { cn, formatDateId } from '../../lib/format'
 import { SourceKeyChip } from '../SourceKeyChip'
-import { DateControl } from '../tanya/DateControl'
 import { Card, Pill } from '../ui/Primitives'
 
 const DOMAINS = [
@@ -20,8 +19,6 @@ const DOMAINS = [
 interface RulesListPaneProps {
   rules: RuleRecord[]
   asOf: string
-  today: string
-  onAsOfChange: (next: string) => void
   recentlyChangedIds: string[]
   isLoading: boolean
 }
@@ -29,8 +26,6 @@ interface RulesListPaneProps {
 export function RulesListPane({
   rules,
   asOf,
-  today,
-  onAsOfChange,
   recentlyChangedIds,
   isLoading,
 }: RulesListPaneProps) {
@@ -78,7 +73,6 @@ export function RulesListPane({
             {filtered.length} dari {rules.length} aturan perusahaan (K01 sampai K20)
           </p>
         </div>
-        <DateControl value={asOf} today={today} onChange={onAsOfChange} />
       </div>
 
       {/* Search */}

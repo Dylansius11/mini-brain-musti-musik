@@ -42,7 +42,10 @@ export function DateControl({ value, today, onChange, className }: DateControlPr
           ) : (
             <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           )}
-          <span className="whitespace-nowrap">Per tanggal {formatDateId(value)}</span>
+          <span className="whitespace-nowrap">
+            <span className="hidden sm:inline">Per tanggal </span>
+            {formatDateId(value)}
+          </span>
         </button>
       }
     >
