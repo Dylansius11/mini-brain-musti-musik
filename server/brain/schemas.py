@@ -82,6 +82,8 @@ class Answer(BaseModel):
 
     @model_validator(mode="after")
     def _check_semantics(self) -> Answer:
+        if self.status == "answered" and len(self.sources) == 0:
+            raise ValueError("status='answered' requires at least one supporting id in sources")
         if self.status != "answered" and self.verdict is not None:
             raise ValueError("verdict must be null when status is not 'answered'")
         if self.status == "conflict" and len(self.positions) < 2:

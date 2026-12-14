@@ -82,6 +82,43 @@ def _is_daily_cap(body_text: str, retry_after: float) -> bool:
     return retry_after > 300.0
 
 
+def _recover_xml_tool_call(body_text: str) -> ToolCall | None:
+    """Recover a Qwen-style <function=name><parameter=k>v</parameter> call from Groq 400."""
+    try:
+        payload = json.loads(body_text)
+        failed_gen = str((payload.get("error") or {}).get("failed_generation") or "")
+    except json.JSONDecodeError:
+        return None
+    if not failed_gen:
+        return None
+    fn_match = re.search(r"<function=([A-Za-z0-9_]+)>", failed_gen)
+    if not fn_match:
+        return None
+    fn_name = fn_match.group(1).strip()
+    args: dict[str, Any] = {}
+    for p_match in re.finditer(
+        r"<parameter=([A-Za-z0-9_]+)>\s*(.*?)\s*</parameter>",
+        failed_gen,
+        re.DOTALL,
+    ):
+        key = p_match.group(1).strip()
+        raw_val = p_match.group(2).strip()
+        if raw_val.lower() in {"null", "none", ""}:
+            continue
+        try:
+            args[key] = json.loads(raw_val)
+        except json.JSONDecodeError:
+            args[key] = raw_val.strip('"')
+    if not args and fn_name == "answer":
+        return None
+    return ToolCall(
+        id="recovered_call_0",
+        name=fn_name,
+        arguments=args,
+        raw_arguments=json.dumps(args, ensure_ascii=False),
+    )
+
+
 def _parse_tool_calls(message: dict[str, Any]) -> list[ToolCall]:
     parsed: list[ToolCall] = []
     for tc in message.get("tool_calls") or []:
@@ -237,10 +274,11 @@ class ModelClient:
             reasoning_effort=reasoning_effort,
         )
 
-        max_attempts = max(4, len(self._keys) * 2 + 2)
         tool_fail_retries = 0
+        server_retries = 0
+        rate_limit_retries = 0
 
-        for _attempt in range(max_attempts):
+        while rate_limit_retries < 25:
             ks = self._pick_key(wait_budget)
             start = self._clock()
             try:
@@ -287,6 +325,7 @@ class ModelClient:
             body_text = redact_secrets(resp.text, self._secrets())
 
             if resp.status_code == 429:
+                rate_limit_retries += 1
                 retry_after = _parse_retry_after(resp.headers, body_text)
                 if _is_daily_cap(body_text, retry_after):
                     ks.daily_exhausted = True
@@ -301,16 +340,35 @@ class ModelClient:
                 self._key_idx = (self._keys.index(ks) + 1) % len(self._keys)
                 continue
 
-            if resp.status_code == 400 and "tool_use_failed" in body_text and tool_fail_retries < 2:
-                tool_fail_retries += 1
-                logger.warning(
-                    "Groq tool_use_failed on profile %s (retry %d/2).",
-                    profile.id,
-                    tool_fail_retries,
-                )
-                continue
+            if resp.status_code == 400 and "tool_use_failed" in body_text:
+                if tool_fail_retries < 2:
+                    tool_fail_retries += 1
+                    logger.warning(
+                        "Groq tool_use_failed on profile %s (retry %d/2).",
+                        profile.id,
+                        tool_fail_retries,
+                    )
+                    continue
+                recovered = _recover_xml_tool_call(body_text)
+                if recovered is not None:
+                    logger.warning(
+                        "Recovered XML tool call '%s' after tool_use_failed on %s.",
+                        recovered.name,
+                        profile.id,
+                    )
+                    return LLMResponse(
+                        profile=profile.id,
+                        model=profile.model,
+                        content=None,
+                        tool_calls=[recovered],
+                        tokens_in=0,
+                        tokens_out=0,
+                        latency_ms=latency_ms,
+                        finish_reason="tool_calls",
+                    )
 
-            if resp.status_code in {500, 502, 503, 504}:
+            if resp.status_code in {500, 502, 503, 504} and server_retries < 3:
+                server_retries += 1
                 self._sleep(1.0)
                 continue
 

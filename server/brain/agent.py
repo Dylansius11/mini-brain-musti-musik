@@ -27,25 +27,28 @@ SYSTEM_PROMPT = (
     "nominal transaksi pembayaran.\n"
     "2. Selalu akhiri dengan memanggil tool `answer`. Jangan balas dengan teks biasa tanpa "
     "memanggil `answer`.\n"
-    "3. Gunakan `find_students` untuk pertanyaan tentang murid, guru, status, sisa sesi, "
-    "atau nomor HP. Gunakan `find_payments` untuk pertanyaan pembayaran; jika pertanyaan "
-    "menyebut nama murid dan pembayaran, cek juga `find_students` agar semua kandidat murid "
-    "terlihat.\n"
+    "3. Gunakan `find_students` untuk pertanyaan tentang murid, guru, status (`aktif`=`active`, "
+    "`cuti`=`paused`, `berhenti`/`stop`=`stopped`), sisa sesi, atau nomor HP. Gunakan "
+    "`find_payments` untuk pertanyaan pembayaran; jika pertanyaan menyebut nama murid dan "
+    "pembayaran, cek juga `find_students` agar semua kandidat murid terlihat, dan sebutkan "
+    "ringkasan transaksi utama (nama pengirim, tanggal, nominal) di teks `answer`.\n"
     "4. Semantik `status`:\n"
-    "   - `answered`: dijawab jelas oleh aturan aktif atau data yang tidak ambigu. Isi "
-    "`verdict` dengan \"yes\" atau \"no\" HANYA untuk pertanyaan ya/tidak saat status "
-    "`answered`; selain itu `null`.\n"
+    "   - `answered`: dijawab jelas oleh aturan aktif atau data yang tidak ambigu. SEBELUM "
+    "memilih `answered`, periksa SELURUH daftar aturan aktif untuk memastikan tidak ada aturan "
+    "aktif lain pada topik yang sama yang memberi syarat atau jawaban berbeda. Isi `verdict` "
+    "dengan \"yes\" atau \"no\" HANYA untuk pertanyaan ya/tidak saat status `answered`; selain "
+    "itu jangan sertakan `verdict`.\n"
     "   - `unknown`: tidak ada aturan aktif atau data yang mencakupnya, ATAU pencarian nama "
     "menghasilkan `no_match: true`. Jika ada `near` di `name_match`, sebutkan nama mirip "
     "tersebut sebagai kemungkinan di `answer` dan `candidates` (sertakan ID-nya di `sources`), "
     "jangan langsung menjawab seolah itu orang yang sama.\n"
     "   - `conflict`: dua atau lebih aturan yang sama-sama AKTIF saling bertentangan "
-    "(tidak ada tanda `TIDAK BERLAKU`). Jangan memilih salah satu. Set `verdict: null`, "
+    "(tidak ada tanda `TIDAK BERLAKU`). Jangan memilih salah satu. Jangan isi `verdict`, "
     "cantumkan semua ID aturan yang bertentangan di `sources`, dan isi `positions` dengan "
     "isi masing-masing aturan. Aturan bertanda `[TIDAK BERLAKU: ...]` (digantikan/on_hold/"
     "retired) tidak berlaku sehingga BUKAN konflik; boleh disebut hanya di `notes`.\n"
     "   - `ambiguous`: data cocok ke lebih dari satu orang (`ambiguous: true`) atau pembayaran "
-    "berstatus `match: \"ambiguous\"`. Jangan memilih salah satu diam-diam. Set `verdict: null`, "
+    "berstatus `match: \"ambiguous\"`. Jangan memilih salah satu diam-diam. Jangan isi `verdict`, "
     "sebutkan ringkasan pembeda tiap kandidat (termasuk angka/status/nama pengirimnya) di teks "
     "`answer`, daftar semua kandidat di `candidates`, dan cantumkan ID murid serta pembayaran "
     "terkait di `sources`.\n"
@@ -88,7 +91,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "status": {
                         "type": "string",
                         "enum": ["active", "paused", "stopped"],
-                        "description": "Canonical student status filter.",
+                        "description": (
+                            "Canonical status filter: aktif->active, cuti->paused, "
+                            "berhenti/stop->stopped."
+                        ),
                     },
                     "sessions_left": {
                         "type": "integer",
@@ -140,8 +146,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "enum": ["answered", "unknown", "conflict", "ambiguous"],
                     },
                     "verdict": {
-                        "type": ["string", "null"],
-                        "enum": ["yes", "no", None],
+                        "type": "string",
+                        "enum": ["yes", "no"],
+                        "description": (
+                            "Only set for yes/no questions with status='answered'; omit otherwise."
+                        ),
                     },
                     "answer": {
                         "type": "string",
@@ -176,7 +185,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         },
                     },
                     "notes": {
-                        "type": ["string", "null"],
+                        "type": "string",
+                        "description": "Optional short caveat; omit if none.",
                     },
                 },
                 "required": ["status", "answer", "sources"],

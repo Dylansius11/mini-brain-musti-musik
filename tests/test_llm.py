@@ -172,3 +172,38 @@ def test_tool_use_failed_retries_and_redacts_secrets() -> None:
     with pytest.raises(LLMError) as exc_info:
         failing_client.chat([{"role": "user", "content": "hello"}])
     assert fake_secret not in str(exc_info.value)
+
+
+def test_tool_use_failed_recovers_qwen_xml_fallback() -> None:
+    cfg = load_config()
+    xml_gen = (
+        "<tool_call>\n<function=answer>\n"
+        "<parameter=status>\nanswered\n</parameter>\n"
+        "<parameter=verdict>\n\"yes\"\n</parameter>\n"
+        "<parameter=answer>\nSudah bayar.\n</parameter>\n"
+        "<parameter=sources>\n[\"P04\", \"M12\"]\n</parameter>\n"
+        "</function>\n</tool_call>"
+    )
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={
+                "error": {
+                    "code": "tool_use_failed",
+                    "message": "Failed to call a function.",
+                    "failed_generation": xml_gen,
+                }
+            },
+        )
+
+    client = ModelClient(
+        cfg,
+        transport=httpx.MockTransport(handler),
+        keys=[("GROQ_API_KEY", "test-key")],
+    )
+    res = client.chat([{"role": "user", "content": "hi"}], profile_id="alt")
+    assert len(res.tool_calls) == 1
+    assert res.tool_calls[0].name == "answer"
+    assert res.tool_calls[0].arguments["verdict"] == "yes"
+    assert res.tool_calls[0].arguments["sources"] == ["P04", "M12"]
