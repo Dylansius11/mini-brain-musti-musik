@@ -19,7 +19,7 @@ import {
   type StudentsResponse,
 } from './types'
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || 'http://localhost:8000/api'
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || '/api'
 
 export function isMockMode(): boolean {
   if (typeof window !== 'undefined') {

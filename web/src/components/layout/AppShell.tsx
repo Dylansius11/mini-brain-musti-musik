@@ -90,7 +90,7 @@ export function AppShell({
         >
           <span className="inline-flex items-center gap-1.5 text-st-conflict font-semibold">
             <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Server API belum aktif di localhost:8000.
+            Server API belum terhubung.
           </span>
           <button
             type="button"
